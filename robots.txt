@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://thenatrixdev.github.io/ttfpp-app/sitemap.xml

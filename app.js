@@ -1246,7 +1246,7 @@
     const html = `
     <section class="hero-band"><div class="wrap hero-grid" style="padding:46px 20px 56px">
       <div>
-        <span class="tag amber">${ic("heart")} Made with love in Tamale for UDS students</span>
+        <span class="tag amber">Made with ❤️ in Tamale for UDS students</span>
         <h1 style="margin-top:16px;color:var(--green)">From fieldwork findings to real community action</h1>
         <p class="lead">The TTFPP App helps UDS students through the Third Trimester Field Practical Programme: surveys, analysis, reports and proposals. Then it gives the need each community ranks highest a public page, so people who want to help can see it, fund it and check how the money is used.</p>
         <div class="note" style="margin-top:18px;display:inline-flex">${ic("triangle-alert")}<span>Built independently by ${DEV}. Not an official UDS or TTFPP portal.</span></div>
@@ -1653,6 +1653,7 @@
   // ── router ───────────────────────────────────────────────────────────
   const PAGES = { "": home, what: home, projects, project: projectPage, give: givePage, receipt: receiptPage, transparency, stories, about, involved, download, noya, faq };
   let seq = 0;
+  const PAGE_TITLE = document.title;
   async function render() {
     const raw = location.hash.replace(/^#\/?/, "");
     const [r, ...rest] = raw.split("/");
@@ -1671,11 +1672,41 @@
     if (n !== seq) return;
     root.innerHTML = `<div class="fade">${view.html}</div>`;
     if (view.mount) view.mount(root);
-    document.title = (r && r !== "what" ? (NAV.find(([k]) => k === r) || [, { project: "Project", give: "Donate", receipt: "Receipt", noya: "Noya", faq: "FAQ" }[r] || ""])[1] + " · " : "") + "The TTFPP App";
+    // A section on its own page keeps that page's title (the one search engines show).
+    if (r === (window.SITE_START || "") && !arg) document.title = PAGE_TITLE;
+    else document.title = (r && r !== "what" ? (NAV.find(([k]) => k === r) || [, { project: "Project", give: "Donate", receipt: "Receipt", noya: "Noya", faq: "FAQ" }[r] || ""])[1] + " · " : "") + "The TTFPP App";
     const anchor = r === "what" ? "what" : r === "transparency" && arg === "ledger" ? "ledger" : null;
     if (anchor) setTimeout(() => $("#" + anchor)?.scrollIntoView({ behavior: "smooth" }), 60);
     else window.scrollTo(0, 0);
   }
+
+  // Search engines: once the app's store links are set (Admin → Website), describe the app with them.
+  const appSchema = () =>
+    site()
+      .then((S) => {
+        const st = (S && S.settings) || {};
+        const links = [st.play_url, st.apk_url].filter(Boolean);
+        if (!links.length || document.getElementById("appSchema")) return;
+        const el = document.createElement("script");
+        el.type = "application/ld+json";
+        el.id = "appSchema";
+        el.textContent = JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "MobileApplication",
+          name: "The TTFPP App",
+          alternateName: ["TTFPP App", "TTFPP Companion"],
+          operatingSystem: "Android",
+          applicationCategory: "EducationalApplication",
+          description: "The app for UDS students on the Third Trimester Field Practical Programme (TTFPP): offline surveys, group progress, analysis and reports.",
+          downloadUrl: links[0],
+          installUrl: st.play_url || links[0],
+          ...(st.app_version ? { softwareVersion: st.app_version } : {}),
+          offers: { "@type": "Offer", price: "0", priceCurrency: "GHS" },
+          publisher: { "@type": "Organization", name: "Natrix Technologies" },
+        });
+        document.head.appendChild(el);
+      })
+      .catch(() => {});
 
   // On the donation page (/give/?p=…), Paystack's return and shared links.
   const start = () => {
@@ -1687,7 +1718,11 @@
       history.replaceState(null, "", location.pathname + "?p=" + encodeURIComponent(p || "") + "#/receipt/" + new URLSearchParams({ reference: ref, p: p || "" }).toString());
     } else if (p && !location.hash) {
       history.replaceState(null, "", location.pathname + "?p=" + encodeURIComponent(p) + "#/project/" + encodeURIComponent(p));
+    } else if (window.SITE_START && !location.hash) {
+      // A section's own page (/projects/, /faq/ …): open that section.
+      history.replaceState(null, "", location.pathname + location.search + "#/" + window.SITE_START);
     }
+    appSchema();
     window.addEventListener("hashchange", render);
     render();
   };
