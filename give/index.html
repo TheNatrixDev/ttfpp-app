@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Support a community project · TTFPP App</title>
+<title>Support a community project · The TTFPP App</title>
 <meta name="description" content="Support a community development project by TTFPP students.">
 <style>
   :root { --green: #1B5E20; --green-2: #2E7D32; --light: #E8F5E9; --ink: #1C1C1E; --soft: #6B7280; --line: #E5E7EB; --bg: #F4F6F4; }
@@ -40,9 +40,9 @@
 </style>
 </head>
 <body>
-<header>TTFPP App · Community projects</header>
+<header>The TTFPP App · Community projects</header>
 <main id="app"><p class="muted">Loading…</p></main>
-<footer>Payments are processed securely by Paystack. TTFPP App by Natrix Technologies.</footer>
+<footer>Payments are processed securely by Paystack. The TTFPP App by Natrix Technologies.</footer>
 <script>
 const FN = "https://xebnxvihvzaeiazhgeke.supabase.co/functions/v1/explore-donate";
 const STORAGE = "https://xebnxvihvzaeiazhgeke.supabase.co/storage/v1/object/public/explore/";
@@ -99,7 +99,7 @@ async function main() {
       ${p.uses.map((u) => `
         <div class="use">
           <div><b>${cedis(u.amount_pesewas)}</b> · ${esc(u.purpose)}</div>
-          <div class="muted">${u.proof_status === "accepted" ? "Proof checked by the TTFPP App team" : u.proof_status === "submitted" ? "Proof sent, being checked" : "Proof to come"}</div>
+          <div class="muted">${u.proof_status === "accepted" ? "Proof checked by The TTFPP App team" : u.proof_status === "submitted" ? "Proof sent, being checked" : "Proof to come"}</div>
           ${u.proof_note ? `<p class="muted">${esc(u.proof_note)}</p>` : ""}
           ${(u.proofs || []).length ? `<div class="gallery">${u.proofs.map((x) => `<a href="${STORAGE + esc(x.path)}" target="_blank" rel="noopener"><img src="${STORAGE + esc(x.path)}" alt="" loading="lazy"></a>`).join("")}</div>` : ""}
         </div>`).join("")}
