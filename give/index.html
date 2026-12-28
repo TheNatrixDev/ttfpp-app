@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support a community project · TTFPP App</title>
+<meta name="description" content="Support a community development project by TTFPP students.">
+<style>
+  :root { --green: #1B5E20; --green-2: #2E7D32; --light: #E8F5E9; --ink: #1C1C1E; --soft: #6B7280; --line: #E5E7EB; --bg: #F4F6F4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: var(--green); color: #fff; padding: 14px 18px; font-weight: 800; letter-spacing: .2px; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); margin-bottom: 14px; }
+  .cover { width: 100%; height: 220px; object-fit: cover; background: var(--light); display: block; }
+  .pad { padding: 18px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .muted { color: var(--soft); font-size: 14px; line-height: 1.5; }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 16px 0 6px; }
+  .fill { height: 100%; background: var(--green-2); border-radius: 4px; }
+  .row { display: flex; justify-content: space-between; font-size: 14px; }
+  .big { font-size: 26px; font-weight: 800; margin-top: 14px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+  input { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+  .chip.on { background: var(--green-2); border-color: var(--green-2); color: #fff; }
+  button.main { width: 100%; margin-top: 18px; padding: 14px; border: 0; border-radius: 12px; background: var(--green-2); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+  button.main:disabled { opacity: .55; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 14px; }
+  .check input { width: auto; }
+  .note { background: var(--light); border-radius: 12px; padding: 14px; font-size: 14px; }
+  .err { color: #B71C1C; font-size: 14px; margin-top: 10px; }
+  footer { text-align: center; color: var(--soft); font-size: 12px; padding: 20px; }
+</style>
+</head>
+<body>
+<header>TTFPP App · Community projects</header>
+<main id="app"><p class="muted">Loading…</p></main>
+<footer>Payments are processed securely by Paystack. TTFPP App by Natrix Technologies.</footer>
+<script>
+const FN = "https://xebnxvihvzaeiazhgeke.supabase.co/functions/v1/explore-donate";
+const STORAGE = "https://xebnxvihvzaeiazhgeke.supabase.co/storage/v1/object/public/explore/";
+const q = new URLSearchParams(location.search);
+const id = q.get("p");
+const app = document.getElementById("app");
+const cedis = (p) => "GH₵" + (p / 100).toLocaleString("en-GH", { maximumFractionDigits: 0 });
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const call = (body) => fetch(FN, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+
+async function main() {
+  if (!id) { app.innerHTML = '<p class="muted">This link is missing its project.</p>'; return; }
+  const ref = q.get("reference") || q.get("trxref");
+  let thanks = "";
+  if (ref) {
+    const v = await call({ action: "verify", reference: ref }).catch(() => null);
+    thanks = v && v.status === "success"
+      ? '<div class="note"><b>Thank you!</b> Your donation was received.</div>'
+      : '<div class="note">We are still confirming your payment. It will show here shortly.</div>';
+    history.replaceState(null, "", location.pathname + "?p=" + encodeURIComponent(id));
+  }
+  const r = await call({ action: "project", project_id: id }).catch(() => null);
+  if (!r || !r.success) { app.innerHTML = '<p class="muted">This project isn\'t available.</p>'; return; }
+  const p = r.project;
+  const pct = p.goal_pesewas ? Math.min(100, Math.round(p.raised_pesewas / p.goal_pesewas * 100)) : 0;
+  app.innerHTML = `
+    ${thanks}
+    <div class="card">
+      ${p.cover_path ? `<img class="cover" src="${STORAGE + esc(p.cover_path)}" alt="">` : ""}
+      <div class="pad">
+        <h1>${esc(p.title)}</h1>
+        <div class="muted">${esc(p.community || "")}</div>
+        ${p.goal_pesewas ? `
+          <div class="big">${cedis(p.raised_pesewas)}</div>
+          <div class="muted">raised of ${cedis(p.goal_pesewas)} · ${p.donor_count} donation${p.donor_count === 1 ? "" : "s"}</div>
+          <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+          <div class="row"><b style="color:var(--green-2)">${pct}% funded</b></div>` : ""}
+        ${p.summary ? `<p>${esc(p.summary)}</p>` : ""}
+        ${p.description ? `<p class="muted">${esc(p.description).replace(/\n/g, "<br>")}</p>` : ""}
+      </div>
+    </div>
+    ${p.accepting ? `
+    <div class="card"><div class="pad">
+      <b>Support this project</b>
+      <div class="chips" style="margin-top:12px">
+        ${[10, 20, 50, 100].map((a, i) => `<button class="chip${i === 1 ? " on" : ""}" data-a="${a}">GH₵${a}</button>`).join("")}
+      </div>
+      <label for="amt">Or another amount (GH₵)</label>
+      <input id="amt" inputmode="decimal" placeholder="e.g. 35">
+      <label for="email">Email for your receipt</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="name">Your name</label>
+      <input id="name" autocomplete="name" placeholder="Shown to the group">
+      <div class="check"><input id="anon" type="checkbox"><label for="anon" style="margin:0">Give anonymously</label></div>
+      <button class="main" id="give">Give GH₵20</button>
+      <div class="err" id="err"></div>
+    </div></div>` : '<div class="note">This project is not taking donations right now.</div>'}
+  `;
+  if (!p.accepting) return;
+  let amount = 20;
+  const btn = document.getElementById("give");
+  const custom = document.getElementById("amt");
+  const label = () => { const v = parseFloat(custom.value) || amount; btn.textContent = "Give GH₵" + v; };
+  document.querySelectorAll(".chip").forEach((c) => c.onclick = () => {
+    document.querySelectorAll(".chip").forEach((x) => x.classList.remove("on"));
+    c.classList.add("on"); amount = Number(c.dataset.a); custom.value = ""; label();
+  });
+  custom.oninput = label;
+  btn.onclick = async () => {
+    const value = parseFloat(custom.value) || amount;
+    const err = document.getElementById("err");
+    err.textContent = "";
+    btn.disabled = true;
+    const res = await call({
+      action: "initialize", project_id: id, amount_pesewas: Math.round(value * 100),
+      email: document.getElementById("email").value, donor_name: document.getElementById("name").value,
+      anonymous: document.getElementById("anon").checked, callback_url: location.origin + location.pathname + "?p=" + encodeURIComponent(id),
+    }).catch(() => null);
+    if (res && res.success) { location.href = res.authorization_url; return; }
+    err.textContent = (res && res.message) || "Payment isn't available right now.";
+    btn.disabled = false;
+  };
+}
+main();
+</script>
+</body>
+</html>
