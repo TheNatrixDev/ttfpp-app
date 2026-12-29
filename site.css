@@ -354,3 +354,39 @@ footer.foot { background: #f8faf8; border-top: 1px solid var(--line); padding: 3
   header.top, .strip, footer.foot, .no-print { display: none !important; }
   body { background: #fff; }
 }
+
+/* ── Power of your cedi: the whole card fits on one screen ── */
+.slide-card { max-height: calc(100vh - 190px); }
+.slide-card .ph { min-height: 0; height: auto; }
+.slide-card .ph img { position: absolute; inset: 0; }
+.slide-card > div:last-child { padding: 22px 26px !important; gap: 9px !important; overflow: auto; }
+.slide-card h3 { font-size: 22px !important; }
+.slide-card .checks { gap: 4px; }
+.slide-card .quote { display: none; }
+@media (max-width: 860px) { .slide-card { max-height: none; } .slide-card .ph { height: 150px; min-height: 150px; } .slide-card > div:last-child { padding: 18px !important; } }
+
+/* ── Home: project search; how it works ── */
+.home-search { width: 340px; max-width: 100%; }
+@media (max-width: 700px) { .home-search { width: 100%; } }
+.step-head { display: flex; align-items: center; gap: 12px; }
+.step-num { width: 42px; height: 42px; flex: none; border-radius: 10px; background: var(--sage); color: var(--green); font-weight: 800; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
+.step-head h3 { margin: 0; }
+.help-band { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.help-band > div { flex: 1; min-width: 260px; }
+
+/* ── Transparency: map of Ghana ── */
+.map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .map-grid { grid-template-columns: 1fr; } }
+.map-box { display: flex; justify-content: center; }
+.gh-map { width: 100%; max-width: 380px; height: auto; display: block; }
+.gh-map .rg { fill: #eef2ef; stroke: #fff; stroke-width: 1.4; cursor: pointer; transition: fill .15s; outline: none; }
+.gh-map .rg.l1 { fill: #cfe8d6; }
+.gh-map .rg.l2 { fill: #9fd3ad; }
+.gh-map .rg.l3 { fill: #5fb176; }
+.gh-map .rg.l4 { fill: var(--green); }
+.gh-map .rg:hover, .gh-map .rg:focus-visible { fill-opacity: .8; stroke: var(--ink); stroke-width: 1.2; }
+.gh-map .rg.on { stroke: var(--ink); stroke-width: 2.2; }
+.gh-map .rg-label { font-size: 10px; font-weight: 700; fill: var(--ink); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.mini { background: var(--sage); border-radius: 12px; padding: 12px 14px; }
+.mini b { display: block; font-size: 20px; color: var(--green); }
+.mini span { font-size: 12.5px; color: var(--muted); }

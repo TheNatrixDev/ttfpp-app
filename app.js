@@ -109,14 +109,13 @@
   ];
   const shell = () => {
     $("#nav").innerHTML = NAV.map(([r, l]) => `<a href="#/${r}" data-r="${r}">${l}</a>`).join("");
-    $("#drawer").innerHTML = [["", "Home"], ...NAV, ["noya", "Noya (coming soon)"], ["faq", "FAQ & contact"]].map(([r, l]) => `<a href="#/${r}" data-r="${r}">${l}</a>`).join("");
+    $("#drawer").innerHTML = [["", "Home"], ...NAV, ["faq", "FAQ & contact"]].map(([r, l]) => `<a href="#/${r}" data-r="${r}">${l}</a>`).join("");
     $("#footLinks").innerHTML = [
       ["#/about", "About"],
       ["#/projects", "Projects"],
       ["#/transparency", "Spending record"],
       ["#/what", "How it works"],
       ["#/download", "Download app"],
-      ["#/noya", "Noya"],
       ["#/faq", "FAQ & contact"],
       [ASSET + "privacy/", "Privacy"],
       [ASSET + "terms/", "Terms"],
@@ -195,7 +194,7 @@
       { tab: "Custom amount", custom: true, title: "Work out what your group of friends could do", body: "Choose an amount and how many people give it.", img: IMG.community, buys },
     ];
   };
-  const homeState = { slide: 0, cat: "all", customGift: 10, customPeople: 50 };
+  const homeState = { slide: 0, cat: "all", q: "", customGift: 10, customPeople: 50 };
 
   const cediView = (S) => {
     const slides = cediSlides(S.prices || {});
@@ -257,7 +256,6 @@
     },
     { c: "Donations", q: "Can I get a refund?", a: "Donations go straight to the group, so they can't be refunded, except for duplicate or mistaken charges reported within 14 days. Email us with your payment reference." },
     { c: "Donations", q: "Can I give without my name showing?", a: "Yes. Tick “Give anonymously” and the group and the public see “Anonymous”. Paystack still emails you a receipt." },
-    { c: "Noya", q: "When will Noya take donations?", a: "Not yet. Noya is in its pre-launch and registration phase and takes no money. Join the list on the Noya page to hear when it launches." },
     { c: "Student app", q: "Does the student app work without internet?", a: "Surveys can be filled in without a connection. The app keeps them on the phone and sends them as soon as you're back online." },
     { c: "Student app", q: "Who can use the student app?", a: "UDS Level 100 and Level 200 students on the TTFPP. You sign in, join your group and community, and work together on surveys, analysis and reports." },
   ];
@@ -284,7 +282,11 @@
     const T = S.totals;
     const featured = S.projects.find((p) => p.featured && coverOf(p) && p.fundraiser) || S.projects.find((p) => coverOf(p)) || S.projects[0];
     const cats = ["all", ...new Set(S.projects.map((p) => p.category))].slice(0, 6);
-    const shown = () => S.projects.filter((p) => homeState.cat === "all" || p.category === homeState.cat).slice(0, 3);
+    const shown = () => {
+      const q = (homeState.q || "").trim().toLowerCase();
+      return S.projects.filter((p) => (homeState.cat === "all" || p.category === homeState.cat) && (!q || `${p.title} ${p.community || ""} ${p.summary || ""}`.toLowerCase().includes(q))).slice(0, q ? 6 : 3);
+    };
+    const gridHtml = () => shown().map((p) => projectCard(p, p.from_report ? "Read the proposal" : "View details")).join("") || `<div class="empty" style="grid-column:1/-1">${homeState.q ? "No projects match that search." : "No projects are listed yet."}</div>`;
     const places = Object.values(
       S.projects.reduce((m, p) => {
         const k = (p.community || "").trim();
@@ -362,9 +364,11 @@
 
     <section class="band white">
       <div class="wrap">
-        <div class="split-head"><div><span class="eyebrow">Projects</span><h2 style="margin-top:10px">Explore community projects</h2></div><a class="btn ghost" href="#/projects">Browse all ${plural(T.projects, "project")} ${ic("arrow-right")}</a></div>
+        <div class="split-head"><div><span class="eyebrow">Projects</span><h2 style="margin-top:10px">Explore community projects</h2></div>
+          <div class="search home-search">${ic("search")}<input class="input" id="homeQ" placeholder="Search projects or communities…" value="${esc(homeState.q || "")}" aria-label="Search projects"></div></div>
         <div class="pills" id="homeCats" style="margin-bottom:22px">${cats.map((c) => `<button class="pill ${homeState.cat === c ? "on" : ""}" data-cat="${c}">${c === "all" ? "All" : esc(cat(c).label)}</button>`).join("")}</div>
-        <div class="grid g3" id="homeGrid">${shown().map((p) => projectCard(p, p.from_report ? "Read the proposal" : "View details")).join("") || `<div class="empty">No projects are listed yet.</div>`}</div>
+        <div class="grid g3" id="homeGrid">${gridHtml()}</div>
+        <p class="center" style="margin-top:22px"><a class="btn outline" id="homeAll" href="#/projects">Browse all ${plural(T.projects, "project")} ${ic("arrow-right")}</a></p>
       </div>
     </section>
 
@@ -378,7 +382,7 @@
             ["hand-heart", "Fund", "Anyone can give by mobile money or card. Paystack pays the money straight into the group's account."],
             ["receipt", "Show the spending", "The group records what it spends, with photos and receipts, and posts updates as work goes on."],
           ]
-            .map(([i, t, d], n) => `<div class="card pad rel"><span class="num-badge">0${n + 1}</span><span class="icon-box">${ic(i)}</span><h3 style="margin-top:14px">${t}</h3><p class="muted small" style="margin-top:6px">${d}</p></div>`)
+            .map(([, t, d], n) => `<div class="card pad"><div class="step-head"><span class="step-num">0${n + 1}</span><h3>${t}</h3></div><p class="muted small" style="margin-top:10px">${d}</p></div>`)
             .join("")}
         </div>
       </div>
@@ -433,18 +437,12 @@
     </section>
 
     <section class="band white">
-      <div class="wrap grid g2">
-        <div class="card pad" style="border-color:var(--amber-line);background:#fffdf5">
-          <span class="tag amber">${ic("clock")} Coming soon · not taking money</span>
-          <h3 style="font-size:24px;margin-top:12px">Noya (Tamale)</h3>
-          <p class="muted" style="margin-top:8px">An upcoming initiative for out-of-school and over-age learners in Tamale: functional English, practical numeracy and hands-on vocational skills.</p>
-          <a class="btn ghost" style="margin-top:10px;color:var(--amber)" href="#/noya">See the Noya roadmap ${ic("arrow-right", "sm")}</a>
-        </div>
-        <div class="card pad">
-          <span class="tag">Beyond donations</span>
+      <div class="wrap">
+        <div class="card pad help-band">
+          <div><span class="tag">Beyond donations</span>
           <h3 style="font-size:24px;margin-top:12px">Help in other ways</h3>
-          <p class="muted" style="margin-top:8px">Course reps, builders, suppliers and organisations can help groups plan, cost and finish their projects.</p>
-          <a class="btn ghost" style="margin-top:10px" href="#/involved">Get involved ${ic("arrow-right", "sm")}</a>
+          <p class="muted" style="margin-top:8px">Give materials a project needs, or partner with us as an organisation or business.</p></div>
+          <a class="btn primary" href="#/involved">Get involved ${ic("arrow-right", "sm")}</a>
         </div>
       </div>
     </section>
@@ -496,9 +494,12 @@
             (b.onclick = () => {
               homeState.cat = b.dataset.cat;
               $$("#homeCats .pill", root).forEach((x) => x.classList.toggle("on", x === b));
-              $("#homeGrid", root).innerHTML = shown().map((p) => projectCard(p, p.from_report ? "Read the proposal" : "View details")).join("");
+              $("#homeGrid", root).innerHTML = gridHtml();
             }),
         );
+        $("#homeQ", root).oninput = (e) => ((homeState.q = e.target.value), ($("#homeGrid", root).innerHTML = gridHtml()));
+        $("#homeQ", root).onkeydown = (e) => e.key === "Enter" && $("#homeAll", root).click();
+        $("#homeAll", root).onclick = () => ((dir.q = homeState.q || ""), (dir.page = 1));
         bindFaq(root);
       },
     };
@@ -966,12 +967,77 @@
   }
 
   // ══ TRANSPARENCY ═════════════════════════════════════════════════════
-  const led = { q: "", project: "", cat: "", range: "all", page: 1 };
+  const led = { q: "", project: "", cat: "", range: "all", region: "", page: 1 };
+  // ── Ghana map: where the projects are, by region ──
+  const regionKey = (n) => String(n || "").toLowerCase().replace(/\s+region$/, "").trim();
+  const mapState = { sel: "" };
+  const regionStats = (S) => {
+    const by = {};
+    for (const p of S.projects) {
+      const k = regionKey(p.region);
+      if (!k) continue;
+      const r = (by[k] = by[k] || { projects: [], given: 0, spent: 0, communities: new Set() });
+      r.projects.push(p);
+      r.given += p.raised_pesewas || 0;
+      r.spent += p.spent_pesewas || 0;
+      if (p.community) r.communities.add(p.community.trim());
+    }
+    return by;
+  };
+  const regionName = (k) => ((window.GHANA && window.GHANA.regions.find((g) => regionKey(g.name) === k)) || { name: k }).name;
+  const mapSvg = (by) => {
+    const G = window.GHANA;
+    if (!G) return "";
+    const peak = Math.max(1, ...Object.values(by).map((r) => r.projects.length));
+    return `<svg viewBox="0 0 ${G.w} ${G.h}" class="gh-map" role="img" aria-label="Map of Ghana's regions, shaded by the number of projects">
+      ${G.regions
+        .map((g) => {
+          const k = regionKey(g.name), r = by[k];
+          const lvl = r ? 1 + Math.round((3 * (r.projects.length - 1)) / Math.max(1, peak - 1)) : 0;
+          const tip = `${g.name}: ${r ? `${plural(r.projects.length, "project")} · ${GHS(r.given)} given` : "no projects yet"}`;
+          return `<path d="${g.d}" class="rg l${lvl}${mapState.sel === k ? " on" : ""}" data-rg="${k}" data-maptip="${esc(tip)}" tabindex="0" role="button" aria-label="${esc(tip)}"/>`;
+        })
+        .join("")}
+      ${G.regions
+        .filter((g) => by[regionKey(g.name)] || mapState.sel === regionKey(g.name))
+        .map((g) => `<text x="${g.x}" y="${g.y}" class="rg-label">${esc(g.name)}</text>`)
+        .join("")}
+    </svg>`;
+  };
+  const mapPanel = (by) => {
+    const k = mapState.sel, r = by[k];
+    if (!k) {
+      const top = Object.entries(by).sort((a, b) => b[1].projects.length - a[1].projects.length || b[1].given - a[1].given);
+      return `<span class="eyebrow">${ic("map-pin", "sm")} Pick a region</span>
+        <h3 style="font-size:24px;margin-top:12px">${top.length ? `Projects in ${plural(top.length, "region")}` : "No projects on the map yet"}</h3>
+        <p class="muted small" style="margin-top:6px">Tap a region on the map to see its projects, what was given there and what was spent. Darker green means more projects.</p>
+        <div class="stack" style="--gap:8px;margin-top:16px">${top
+          .slice(0, 5)
+          .map(([key, x]) => `<button class="card pad region-card row between" data-pick-rg="${key}" style="padding:12px 14px"><b>${esc(regionName(key))}</b><span class="small muted">${plural(x.projects.length, "project")} · ${GHS(x.given)}</span></button>`)
+          .join("")}</div>`;
+    }
+    return `<div class="row between"><span class="eyebrow">${ic("map-pin", "sm")} ${esc(regionName(k))} Region</span><button class="btn ghost sm" data-pick-rg="">${ic("x", "sm")} All regions</button></div>
+      ${
+        r
+          ? `<div class="grid g2" style="gap:10px;margin-top:14px">
+          <div class="mini"><b>${num(r.projects.length)}</b><span>${r.projects.length === 1 ? "project" : "projects"}</span></div>
+          <div class="mini"><b>${num(r.communities.size)}</b><span>${r.communities.size === 1 ? "community" : "communities"}</span></div>
+          <div class="mini"><b>${GHS(r.given)}</b><span>given</span></div>
+          <div class="mini"><b>${GHS(r.spent)}</b><span>spent and recorded</span></div></div>
+        <div class="stack" style="--gap:6px;margin-top:14px">${r.projects
+          .slice(0, 4)
+          .map((p) => `<a class="row between small" href="#/project/${p.id}" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(p.title)}</b><span class="xs soft"> · ${esc(p.community || "")}</span></span>${ic("arrow-right", "sm")}</a>`)
+          .join("")}</div>
+        <div class="row flexwrap" style="gap:10px;margin-top:14px">${r.spent ? `<button class="btn primary sm" id="rgLedger">See this region's spending ${ic("arrow-down", "sm")}</button>` : ""}${r.projects.length > 4 ? `<a class="btn outline sm" href="#/projects">All ${plural(r.projects.length, "project")}</a>` : ""}</div>`
+          : `<h3 style="margin-top:14px">No projects here yet</h3><p class="muted small" style="margin-top:6px">TTFPP groups work across northern Ghana each year. Projects from this region will show here once groups list them.</p>`
+      }`;
+  };
   async function transparency() {
     const S = await site();
     const T = S.totals;
     const held = Math.max(0, T.raised_pesewas - T.spent_pesewas);
     const funds = S.projects.filter((p) => p.fundraiser);
+    const byRegion = regionStats(S);
     const months = S.monthly || [];
     const peak = Math.max(1, ...months.map((m) => Math.max(m.donated_pesewas, m.spent_pesewas)));
     const rows = () => {
@@ -980,6 +1046,7 @@
       return S.ledger.filter(
         (r) =>
           (!led.project || r.project_id === led.project) &&
+          (!led.region || regionKey((S.projects.find((p) => p.id === r.project_id) || {}).region) === led.region) &&
           (!led.cat || r.category === led.cat) &&
           (!since || new Date(r.date).getTime() >= since) &&
           (!q || [r.purpose, r.project, r.community, r.note, r.id.slice(0, 8)].join(" ").toLowerCase().includes(q)),
@@ -1054,6 +1121,14 @@
         </div>
       </div>
     </div></section>
+    <section class="band white" id="map"><div class="wrap">
+      <div class="head"><h2>Where the projects are</h2><p>Every listed project, by the region its community is in.</p></div>
+      <div class="map-grid">
+        <div class="card pad map-box" id="mapBox">${mapSvg(byRegion)}</div>
+        <div class="card pad" id="mapPanel">${mapPanel(byRegion)}</div>
+      </div>
+      <p class="xs soft center" style="margin-top:12px">Map boundaries © OpenStreetMap contributors, via geoBoundaries.</p>
+    </div></section>
     <section class="band tint" id="ledger"><div class="wrap">
       <div class="head"><h2>The spending record</h2><p>Every spending from every fundraiser, newest first.</p></div>
       <div class="card filters" style="margin-bottom:16px"><div style="display:grid;grid-template-columns:2fr 1.4fr 1fr 1fr;gap:10px" class="filter-row">
@@ -1069,6 +1144,7 @@
           .map(([k, l]) => `<option value="${k}" ${led.range === k ? "selected" : ""}>${l}</option>`)
           .join("")}</select>
       </div></div>
+      ${led.region ? `<div class="row" style="gap:8px;margin-bottom:12px"><span class="tag">${ic("map-pin", "sm")} ${esc(regionName(led.region))} only</span><button class="btn ghost sm" id="rgClear">Show every region</button></div>` : ""}
       <div id="lTable">${tableHtml()}</div>
       <p class="xs soft center" style="margin-top:18px">${ic("info", "sm")} Groups record their own spending in The TTFPP App, and donors can check it here. The TTFPP App shows these records but does not audit them.</p>
     </div></section>
@@ -1107,6 +1183,33 @@
         $("#csv", root).onclick = csv;
         $$("[data-csv]", root).forEach((b) => (b.onclick = csv));
         tooltips(root);
+        const tip = $("#tip");
+        const bindMap = () => {
+          const pick = (k) => {
+            mapState.sel = mapState.sel === k ? "" : k;
+            $("#mapBox", root).innerHTML = mapSvg(byRegion);
+            $("#mapPanel", root).innerHTML = mapPanel(byRegion);
+            tip.hidden = true;
+            bindMap();
+          };
+          $$("[data-rg]", root).forEach((el) => {
+            el.onclick = () => pick(el.dataset.rg);
+            el.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), pick(el.dataset.rg));
+            el.onmousemove = (e) => {
+              tip.textContent = el.dataset.maptip;
+              tip.hidden = false;
+              tip.style.left = Math.max(8, e.clientX - tip.offsetWidth / 2) + "px";
+              tip.style.top = e.clientY - 42 + "px";
+            };
+            el.onmouseleave = () => (tip.hidden = true);
+          });
+          $$("[data-pick-rg]", root).forEach((b) => (b.onclick = () => ((mapState.sel = ""), pick(b.dataset.pickRg))));
+          const lb = $("#rgLedger", root);
+          if (lb) lb.onclick = () => ((led.region = mapState.sel), (led.page = 1), render().then(() => setTimeout(() => $("#ledger")?.scrollIntoView({ behavior: "smooth" }), 80)));
+        };
+        bindMap();
+        const rc = $("#rgClear", root);
+        if (rc) rc.onclick = () => ((led.region = ""), refresh(), rc.parentElement.remove());
       },
     };
   }
@@ -1317,10 +1420,8 @@
 
   // ══ GET INVOLVED ═════════════════════════════════════════════════════
   const ROLES = [
-    ["graduation-cap", "Course reps and student leads", "Help with student coordination", "Tell your class about the app, help groups set up, and pass on what students need from it.", "Course rep or student lead", "For UDS students"],
-    ["hard-hat", "Engineers and builders", "Help groups cost and check their work", "Review a group's budget, advise on materials, or look over the work as it goes up.", "Engineer or builder", "Engineers and artisans"],
-    ["wrench", "Local artisans and suppliers", "Supply and build near the communities", "Masons, carpenters, plumbers, electricians and material suppliers in the districts where groups work.", "Artisan or supplier", "Trades and suppliers"],
-    ["handshake", "Organisations, alumni and diaspora", "Fund or adopt a project", "Match community donations, adopt a whole project, or support projects in a district you care about.", "Organisation, alumni or diaspora", "Organisations and diaspora"],
+    ["package", "Donate items", "Give what a project needs", "Cement, roofing sheets, books, desks, tools, seedlings or medical supplies. Tell us what you can give and we will match it to a group's budget and arrange delivery with them.", "Donate items", "Individuals and businesses"],
+    ["handshake", "Partner with us", "Work with us as an organisation", "Companies, NGOs, alumni groups and foundations: match community donations, adopt a whole project, or support the projects in a district you care about.", "Partner with us", "Organisations and businesses"],
   ];
   async function involved() {
     const S = await site().catch(() => null);
@@ -1330,9 +1431,9 @@
       <div>
         <span class="tag">Help in other ways</span>
         <h1 style="margin-top:16px;color:var(--green);font-size:52px">Get involved beyond donations</h1>
-        <p class="lead">Groups have the community's trust and a costed plan. What they often lack is someone who has built a classroom before, a supplier who delivers on time, or a partner who can fund the rest. That could be you.</p>
+        <p class="lead">Groups have the community's trust and a costed plan. What they often lack is the materials to build it, or a partner who can help fund the rest. That could be you.</p>
         <div class="row flexwrap" style="gap:12px;margin-top:22px"><a class="btn primary lg" href="#/involved" id="toRoles">See the ways to help ${ic("arrow-right")}</a><a class="btn outline lg" href="#/involved" id="toForm">Send us a message</a></div>
-        <p class="small muted" style="margin-top:14px">${ic("check", "sm")} Volunteer, unpaid help · ${ic("check", "sm")} We reply by email</p>
+        <p class="small muted" style="margin-top:14px">${ic("check", "sm")} Items go straight to the project · ${ic("check", "sm")} We reply by email</p>
       </div>
       <div class="green-panel" style="padding:24px"><div class="grid g2" style="gap:14px">
         ${[
@@ -1346,9 +1447,9 @@
       </div></div>
     </div></section>
     <section class="band white" id="roles"><div class="wrap">
-      <div class="head"><h2>Choose how you'd like to help</h2><p>Pick the one closest to you. It fills in the form below.</p></div>
+      <div class="head"><h2>Two ways to help</h2><p>Pick one. It fills in the form below.</p></div>
       <div class="grid g2" style="max-width:940px;margin:0 auto">
-        ${ROLES.map(([i, t, sub, d, role, chip]) => `<div class="card pad"><span style="color:var(--green)">${ic(i, "xl")}</span><h3 style="font-size:20px;margin-top:10px">${t}</h3><div style="font-weight:600;margin-top:4px">${sub}</div><p class="muted small" style="margin-top:6px">${d}</p><button class="btn ghost" data-role="${esc(role)}" style="margin-top:6px">I can help with this ${ic("arrow-right", "sm")}</button><div><span class="tag plain" style="margin-top:6px">${chip}</span></div></div>`).join("")}
+        ${ROLES.map(([i, t, sub, d, role, chip]) => `<div class="card pad"><span style="color:var(--green)">${ic(i, "xl")}</span><h3 style="font-size:20px;margin-top:10px">${t}</h3><div style="font-weight:600;margin-top:4px">${sub}</div><p class="muted small" style="margin-top:6px">${d}</p><button class="btn ghost" data-role="${esc(role)}" style="margin-top:6px">${role === "Partner with us" ? "Partner with us" : "I'd like to give items"} ${ic("arrow-right", "sm")}</button><div><span class="tag plain" style="margin-top:6px">${chip}</span></div></div>`).join("")}
       </div>
     </div></section>
     <section class="band" id="form"><div class="wrap">
@@ -1361,7 +1462,7 @@
           <div class="field"><label for="iRole">How you'd like to help</label><select class="select input" id="iRole">${ROLES.map((r) => `<option>${esc(r[4])}</option>`).join("")}<option>Something else</option></select>
             <div class="pills" style="margin-top:8px">${ROLES.map((r) => `<button type="button" class="pill" data-pick="${esc(r[4])}" style="font-size:12px;padding:5px 10px">${esc(r[4])}</button>`).join("")}</div></div>
           <div class="field"><label for="iRegion">Where you are</label><select class="select input" id="iRegion">${["Northern", "Savannah", "North East", "Upper East", "Upper West", "Bono, Bono East or Ahafo", "Ashanti", "Greater Accra", "Another region of Ghana", "Outside Ghana"].map((r) => `<option>${r}</option>`).join("")}</select></div>
-          <div class="field"><label for="iMsg">Tell us about yourself and how you'd like to help</label><textarea class="input" id="iMsg" rows="4" placeholder="Your background, skills, or a project you'd like to support"></textarea></div>
+          <div class="field"><label for="iMsg">What you'd like to give, or how you'd like to partner</label><textarea class="input" id="iMsg" rows="4" placeholder="e.g. 50 bags of cement for a classroom project, or your organisation and what it would like to support"></textarea></div>
           <label class="chip-check" style="margin-top:12px"><input type="checkbox" id="iOk"> I'm happy for The TTFPP App to email me about this.</label>
           <button class="btn primary block lg" type="submit" style="margin-top:16px">Send</button>
         </form>
@@ -1519,90 +1620,6 @@
     };
   }
 
-  // ══ NOYA ═════════════════════════════════════════════════════════════
-  async function noya() {
-    const html = `
-    <section class="hero-band"><div class="wrap hero-grid" style="padding:46px 20px 56px">
-      <div>
-        <span class="tag amber">${ic("star")} UPCOMING INITIATIVE · PRE-LAUNCH · NOT YET ACCEPTING DIRECT FUNDS</span>
-        <h1 style="margin-top:16px">Meet Noya: building practical futures in Tamale</h1>
-        <p class="lead">An upcoming partner initiative dedicated to supporting out-of-school and over-age learners in Tamale with functional English, practical numeracy, and hands-on vocational skills to build independent futures.</p>
-        <div class="quote" style="margin-top:18px;font-style:normal">Noya is currently in its pre-launch and registration phase. We are not accepting donations or funds. Sign up below to get updates on our launch timeline.</div>
-        <div class="row flexwrap" style="gap:16px;margin-top:22px"><a class="btn ghost" href="#/noya" id="toRoad">${ic("arrow-down", "sm")} View launch roadmap</a><a class="btn outline" href="#/noya" id="toNotify">Get launch notifications ${ic("mail", "sm")}</a></div>
-        <p class="xs soft" style="margin-top:16px">Location: Tamale, Northern Region · Partner initiative</p>
-      </div>
-      <div class="card" style="overflow:hidden;border-radius:18px"><div class="ph" style="height:400px"><img src="${IMG.learn}" alt=""></div></div>
-    </div></section>
-    <section class="band white"><div class="wrap">
-      <div class="head"><h2>The challenge we are preparing to address</h2><p>Understanding the educational gaps facing out-of-school and over-age youth in Tamale.</p></div>
-      <div class="card pad" style="display:grid;grid-template-columns:1.2fr 1fr;gap:26px">
-        <div class="stack" style="font-size:16px"><p>In Tamale and rural Northern Ghana, hundreds of children remain out of school, while many over-age learners spend years without acquiring basic literacy or arithmetic. Traditional classrooms often fail to accommodate youth who missed early schooling, leaving them without functional tools for life.</p>
-        <p>Noya was conceived to address this gap directly: by taking over-age and out-of-school youth out of formal classroom frustration and equipping them with accelerated practical learning, literacy, and vocational capabilities.</p></div>
-        <div class="stack">
-          ${[
-            ["Over 35% out of school", "Children in under-resourced rural Tamale peripheries lack school access or functional attendance."],
-            ["Over-age learner deficit", "Youth aged 12–16 stuck in lower primary grades with no age-appropriate learning pathway."],
-            ["Zero vocational prep", "Youth entering the informal labour market without basic reading, numeracy, or trade skills."],
-          ]
-            .map(([t, d]) => `<div class="card flat" style="padding:14px 16px;background:#f7faf8"><b>${t}</b><div class="small muted">${d}</div></div>`)
-            .join("")}
-        </div>
-      </div>
-    </div></section>
-    <section class="band tint"><div class="wrap">
-      <div class="head"><h2>How the Noya model works</h2><p>An accelerated, practical three-pillar approach designed for over-age and out-of-school youth.</p></div>
-      <div class="grid g3">
-        ${[
-          [["book-open", "message-circle"], "Functional English & literacy", "Accelerated remedial reading, phonics, and communication centred on practical daily use, commercial interaction, and basic trade documentation.", "Reading, writing, and conversational confidence."],
-          [["calculator", "ruler"], "Practical numeracy", "Practical arithmetic, financial literacy, measurement, inventory maths, and budgeting relevant to micro-enterprises and artisan trades.", "Everyday calculation and trade finance."],
-          [["wrench", "scissors", "pencil"], "Hands-on vocational skills", "Direct apprenticeship-style modules in tailoring, carpentry, electronics, solar installation, and local trades, equipped with safety and tools.", "Tangible livelihood skills."],
-        ]
-          .map(([icons, t, d, f]) => `<div class="card pad"><div class="row" style="color:var(--green);gap:12px">${icons.map((x) => ic(x, "xl")).join("")}</div><h3 style="margin-top:14px">${t}</h3><p class="muted small" style="margin-top:6px">${d}</p><p class="small soft" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">${f}</p></div>`)
-          .join("")}
-      </div>
-    </div></section>
-    <section class="band white" id="road"><div class="wrap">
-      <div class="head"><h2>Launch roadmap</h2><p>Tracking our preparatory milestones before opening the first pilot cohort.</p></div>
-      <div class="grid g3">
-        ${[
-          ["Phase 1: Registration & safeguarding (current)", "In progress", "amber", ["Finalising NGO legal registration in Tamale", "Establishing child safeguarding policies", "Vetting local learning space and volunteer instructors"]],
-          ["Phase 2: Pilot cohort curriculum", "Scheduled Q2 2027", "plain", ["Designing accelerated English & maths modules", "Procuring vocational toolkits for 25 pilot youth", "Developing local community leader partnerships"]],
-          ["Phase 3: Separate public ledger & launch", "Scheduled Q4 2027", "plain", ["Setting up a dedicated, ring-fenced transparent ledger", "Launching the Tamale learning centre", "Welcoming the first cohort of 25 youth"]],
-        ]
-          .map(([t, s, tone, items]) => `<div class="card pad"><div class="row between" style="align-items:flex-start;gap:10px"><h3>${t}</h3><span class="tag ${tone}">${s}</span></div><ul class="dots small" style="margin-top:12px">${items.map((i) => `<li>${i}</li>`).join("")}</ul></div>`)
-          .join("")}
-      </div>
-    </div></section>
-    <section class="band" id="notify"><div class="wrap">
-      <div class="card pad" style="background:#f0f7f1;border-color:#cfe5d4;display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;padding:30px">
-        <div><span class="tag">LAUNCH UPDATES</span><h2 style="font-size:30px;margin-top:12px">Get notified when Noya launches</h2><p class="muted" style="margin-top:10px">Noya is not yet accepting donations or direct funding. Join our launch interest list to receive curriculum updates, progress reports, and notification when our first pilot cohort opens.</p></div>
-        <form id="nForm" novalidate>
-          <div class="grid g2" style="gap:10px"><input class="input" id="nName" placeholder="Enter full name…" autocomplete="name" aria-label="Full name"><input class="input" id="nEmail" type="email" placeholder="Enter email address…" autocomplete="email" aria-label="Email"></div>
-          <label class="chip-check" style="margin-top:12px"><input type="checkbox" id="nOk" checked> Notify me when Noya officially registers and launches</label>
-          <button class="btn primary block" type="submit" style="margin-top:14px">${ic("mail")} Keep me updated</button>
-          <p class="xs soft" style="margin-top:8px">${ic("check", "sm")} Free updates · no donation requests until Noya is officially registered.</p>
-        </form>
-      </div>
-    </div></section>`;
-    return {
-      html,
-      mount(root) {
-        $("#toRoad", root).onclick = (e) => (e.preventDefault(), $("#road", root).scrollIntoView({ behavior: "smooth" }));
-        $("#toNotify", root).onclick = (e) => (e.preventDefault(), $("#notify", root).scrollIntoView({ behavior: "smooth" }), setTimeout(() => $("#nName", root).focus(), 400));
-        const form = $("#nForm", root);
-        signupForm(form, () => ({ kind: "noya", name: $("#nName", root).value, email: $("#nEmail", root).value }), "You're on the Noya launch list. Thank you!");
-        const sub = form.onsubmit;
-        form.onsubmit = (e) => {
-          if (!$("#nOk", root).checked) {
-            e.preventDefault();
-            return toast("Tick the box to join the launch list.");
-          }
-          return sub(e);
-        };
-      },
-    };
-  }
-
   // ══ FAQ ══════════════════════════════════════════════════════════════
   const faqState = { cat: "All", q: "" };
   async function faq() {
@@ -1632,7 +1649,7 @@
       </div>
     </div></section>
     <section class="band white"><div class="wrap" style="max-width:960px">
-      <div class="head"><h2>Need help? Get in touch</h2><p>We're a small team, and every message is read.</p></div>
+      <div class="head"><h2>Need help? Get in touch</h2><p>Every message is read and answered.</p></div>
       <div class="card pad grid g2" style="text-align:center">
         <div><span style="color:var(--green)">${ic("mail", "xl")}</span><h3 style="margin-top:8px">Email</h3><p style="font-weight:600;margin-top:4px">${CONTACT}</p><p class="small muted" style="margin-top:4px">Questions about a project, a donation, the app or your data.</p><a class="btn outline sm" style="margin-top:10px" href="mailto:${CONTACT}">Send an email ${ic("mail", "sm")}</a></div>
         <div style="border-left:1px solid var(--line)"><span style="color:var(--green)">${ic("building-2", "xl")}</span><h3 style="margin-top:8px">${DEV}</h3><p style="font-weight:600;margin-top:4px">Tamale, Northern Region, Ghana</p><p class="small muted" style="margin-top:4px">Students: your course rep can help with most app questions in the field.</p></div>
@@ -1651,7 +1668,7 @@
   }
 
   // ── router ───────────────────────────────────────────────────────────
-  const PAGES = { "": home, what: home, projects, project: projectPage, give: givePage, receipt: receiptPage, transparency, stories, about, involved, download, noya, faq };
+  const PAGES = { "": home, what: home, projects, project: projectPage, give: givePage, receipt: receiptPage, transparency, stories, about, involved, download, faq };
   let seq = 0;
   const PAGE_TITLE = document.title;
   async function render() {
@@ -1674,7 +1691,7 @@
     if (view.mount) view.mount(root);
     // A section on its own page keeps that page's title (the one search engines show).
     if (r === (window.SITE_START || "") && !arg) document.title = PAGE_TITLE;
-    else document.title = (r && r !== "what" ? (NAV.find(([k]) => k === r) || [, { project: "Project", give: "Donate", receipt: "Receipt", noya: "Noya", faq: "FAQ" }[r] || ""])[1] + " · " : "") + "The TTFPP App";
+    else document.title = (r && r !== "what" ? (NAV.find(([k]) => k === r) || [, { project: "Project", give: "Donate", receipt: "Receipt", faq: "FAQ" }[r] || ""])[1] + " · " : "") + "The TTFPP App";
     const anchor = r === "what" ? "what" : r === "transparency" && arg === "ledger" ? "ledger" : null;
     if (anchor) setTimeout(() => $("#" + anchor)?.scrollIntoView({ behavior: "smooth" }), 60);
     else window.scrollTo(0, 0);
