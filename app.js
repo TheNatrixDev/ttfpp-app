@@ -87,6 +87,15 @@
   const stageTag = (p) => `<span class="tag plain stage-tag" title="${esc(STAGE_HELP[p.stage] || STAGE_HELP.planned)}">${ic("info", "sm")} Stage: ${esc(STAGE[p.stage] || "Planned")}</span>`;
   const who = (p) => [p.level || null, p.group_number ? `Group ${p.group_number}` : null].filter(Boolean).join(" · ");
   const status = (p) => (p.stage === "completed" ? "completed" : p.fundraiser && p.goal_pesewas && p.raised_pesewas >= p.goal_pesewas ? "funded" : p.fundraiser ? "raising" : "listed");
+  // A fundraiser's end date, in words.
+  const endsTxt = (p) => {
+    if (!p.ends_on || !p.fundraiser) return "";
+    const end = new Date(p.ends_on + "T23:59:59Z");
+    const d = end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    if (!p.accepting && end < new Date()) return `Ended ${d}`;
+    const n = Math.max(0, Math.floor((end - Date.now()) / 86400000));
+    return n === 0 ? "Last day today" : `${n} day${n === 1 ? "" : "s"} left · ends ${d}`;
+  };
   const coverOf = (p) => p.cover_path || (p.photos || [])[0] || (p.media || []).find((m) => m.kind === "image")?.path || null;
 
   const photo = (path, category, cls = "", label = "", extra = "") =>
@@ -271,7 +280,7 @@
   // Shared bits ─────────────────────────────────────────────────────────
   const projectCard = (p) => {
     const c = cat(p.category);
-    const funding = p.fundraiser && p.goal_pesewas;
+    const funding = p.fundraiser && p.goal_pesewas && !p.proposal;
     return `<article class="card pcard" data-href="#/project/${p.id}" tabindex="0" role="link" aria-label="${esc(p.title)}">
       ${photo(coverOf(p), p.category, "", "", `<span class="tag ${c.tone} badge">${ic(c.icon)} ${esc(c.label)}</span>`)}
       <div class="body">
@@ -281,12 +290,20 @@
         ${
           funding
             ? `<div><div class="progress"><i style="width:${pct(p)}%"></i></div>
-               <div class="money-row" style="margin-top:7px"><span><b>${GHS(p.raised_pesewas)}</b> of ${GHS(p.goal_pesewas)}</span><b style="color:var(--green)">${pct(p)}%</b></div></div>`
-            : `<div class="money-row">${stageTag(p)}<span>${p.level === "Level 100" ? "Level 100 project" : "Community project"}</span></div>`
+               <div class="money-row" style="margin-top:7px"><span><b>${GHS(p.raised_pesewas)}</b> of ${GHS(p.goal_pesewas)}</span><b style="color:var(--green)">${pct(p)}%</b></div>
+               ${endsTxt(p) ? `<div class="xs soft" style="margin-top:4px">${ic("clock", "sm")} ${esc(endsTxt(p))}</div>` : ""}</div>`
+            : p.proposal
+              ? `<div class="money-row"><span>Costed at <b>${GHS(p.goal_pesewas || 0)}</b></span><span class="tag blue">${ic("file-text", "sm")} Proposal</span></div>`
+              : `<div class="money-row">${stageTag(p)}<span>${p.level === "Level 100" ? "Level 100 project" : "Community project"}</span></div>`
         }
         <div class="actions">
-          <a class="btn ${p.accepting ? "gold" : "outline"}" href="#/give/${p.id}">${ic("heart", "sm")} Donate</a>
-          <a class="btn outline" href="#/project/${p.id}/proposal">${ic("file-text", "sm")} Read proposal</a>
+          ${
+            p.proposal
+              ? `<a class="btn primary" href="#/project/${p.id}/proposal">${ic("file-text", "sm")} View full proposal</a>`
+              : funding
+                ? `<a class="btn ${p.accepting ? "gold" : "outline"}" href="#/give/${p.id}">${ic("heart", "sm")} Donate</a><a class="btn outline" href="#/project/${p.id}">View</a>`
+                : `<a class="btn outline" href="#/project/${p.id}">${ic("arrow-right", "sm")} View project</a>`
+          }
         </div>
       </div>
     </article>`;
@@ -890,7 +907,8 @@
       ["Work under way", spent ? `${GHS(spent)} spent so far` : "Materials and labour", p.stage === "ongoing" ? "now" : p.stage === "completed" ? "done" : "todo"],
       ["Completed", "Handed over to the community", p.stage === "completed" ? "done" : "todo"],
     ];
-    const why = !p.goal_pesewas ? "" : p.accepting ? "" : !p.fundraising_open ? "Donations are paused right now." : p.fundraising !== "active" ? "This fundraiser has closed." : !p.has_payout ? "Donations open as soon as the group adds its payout account." : "";
+    const ended = p.ends_on && new Date(p.ends_on + "T23:59:59Z") < new Date();
+    const why = !p.goal_pesewas || p.proposal ? "" : p.accepting ? "" : !p.fundraising_open ? "Donations are paused right now." : p.fundraising !== "active" || ended ? `This fundraiser has closed${p.ends_on ? ` (it ran until ${day(p.ends_on)})` : ""}.` : !p.has_payout ? "Donations open as soon as the group adds its payout account." : "";
     const team = p.team || [];
     const parts = budgetParts(p.budget || {});
     const peak = Math.max(1, ...parts.map((x) => x.amount));
@@ -906,7 +924,7 @@
         </div>
         <h1 style="font-size:46px;margin-top:18px">${esc(p.title)}</h1>
         ${p.summary ? `<p class="lead">${esc(p.summary)}</p>` : ""}
-        <div class="hero-actions">${p.accepting ? `<a class="btn gold lg" href="#/give/${p.id}">${ic("heart")} Donate to this project</a>` : ""}${p.description ? `<button class="btn line-white lg" data-proposal>${ic("file-text")} Read the proposal</button>` : ""}</div>
+        <div class="hero-actions">${p.accepting ? `<a class="btn gold lg" href="#/give/${p.id}">${ic("heart")} Donate to this project</a>` : ""}${p.description ? `<button class="btn ${p.proposal ? "gold" : "line-white"} lg" data-proposal>${ic("file-text")} ${p.proposal ? "View full proposal" : "Read the proposal"}</button>` : ""}</div>
       </div></div>
     </section>
 
@@ -919,7 +937,12 @@
         </div>
         <aside class="card pad sticky">
           ${
-            p.goal_pesewas
+            p.proposal
+              ? `<span class="tag blue">${ic("file-text", "sm")} Level 200 proposal</span>
+                 <div style="font-size:30px;font-weight:800;color:var(--green);margin-top:12px">${GHS(p.goal_pesewas || 0)}</div>
+                 <div class="small muted">the group's costed budget</div>
+                 <p class="muted small" style="margin-top:12px">The group ranked their community's problems with its people and wrote this plan for the most pressing one. Proposals are for reading: they don't take donations. The group may raise smaller amounts for parts of it through its own fundraisers.</p>`
+              : p.goal_pesewas
               ? `<div style="font-size:30px;font-weight:800;color:var(--green)">${GHS(p.raised_pesewas)}</div>
                  <div class="small muted">given of a ${GHS(p.goal_pesewas)} goal</div>
                  <div style="font-size:24px;font-weight:800;margin:14px 0 8px">${pct(p)}% funded</div>
@@ -928,12 +951,13 @@
                    <div><b style="font-size:18px">${num(p.donor_count)}</b><div class="xs soft">${p.donor_count === 1 ? "donation" : "donations"}</div></div>
                    <div><b style="font-size:18px">${GHSc(spent)}</b><div class="xs soft">spent</div></div>
                    <div><b style="font-size:18px">${GHSc(left)}</b><div class="xs soft">still needed</div></div>
-                 </div>`
+                 </div>
+                 ${p.ends_on ? `<div class="small" style="margin-top:12px;display:flex;gap:6px;align-items:center">${ic("clock", "sm")}<span>${p.accepting ? `Open until ${day(p.ends_on)}` : `Ran until ${day(p.ends_on)}`}</span></div>` : ""}`
               : `<h3>A community project</h3><p class="muted small" style="margin-top:6px">This project isn't raising money here. Follow its updates below, or get in touch to help with materials.</p>`
           }
           <div class="stack" style="margin-top:18px">
-            ${p.accepting ? `<a class="btn gold block lg" href="#/give/${p.id}">Donate to this project</a>` : why ? `<div class="note amber">${ic("info")}<span>${esc(why)}</span></div>` : `<a class="btn primary block" href="#/involved">Offer materials or help</a>`}
-            ${p.description ? `<button class="btn outline block" data-proposal>${ic("file-text")} ${p.from_report ? "Read the proposal summary" : "Read more about it"}</button>` : ""}
+            ${p.proposal ? `<button class="btn gold block lg" data-proposal>${ic("file-text")} View full proposal</button><a class="btn outline block" href="#/involved">Offer materials or a partnership</a>` : p.accepting ? `<a class="btn gold block lg" href="#/give/${p.id}">Donate to this project</a>` : why ? `<div class="note amber">${ic("info")}<span>${esc(why)}</span></div>` : `<a class="btn primary block" href="#/involved">Offer materials or help</a>`}
+            ${p.description && !p.proposal ? `<button class="btn outline block" data-proposal>${ic("file-text")} ${p.from_report ? "Read the proposal summary" : "Read more about it"}</button>` : ""}
             <button class="btn outline block" id="share">${ic("share-2")} Share this project</button>
           </div>
           <p class="xs muted" style="margin-top:14px;display:flex;gap:6px">${ic("info", "sm")}<span>${esc(STAGE_HELP[p.stage] || STAGE_HELP.planned)}</span></p>
@@ -1115,9 +1139,9 @@
         html:
           giveHero(p.title, "This project isn't taking donations here.", url(coverOf(p))) +
           `<section class="band mint"><div class="wrap" style="max-width:820px"><div class="card pad">
-            <h3>${p.fundraiser ? (S.settings.fundraising ? "Donations open as soon as the group adds its payout account." : "Donations are paused right now.") : "This is a community project without a fundraiser."}</h3>
-            <p class="muted" style="margin-top:8px">${p.fundraiser ? "Check back soon, or give to another project in the meantime." : "Level 100 projects are listed so people can follow them. You can still help with materials or a partnership."}</p>
-            <div class="row flexwrap" style="gap:10px;margin-top:16px"><a class="btn primary" href="#/project/${p.id}">See the project</a><a class="btn outline" href="#/involved">Offer materials</a>${open.length ? `<a class="btn outline" href="#/give">Projects taking donations</a>` : ""}</div>
+            <h3>${p.proposal ? "This is a Level 200 proposal: it's for reading and doesn't take donations." : p.fundraiser ? (p.ends_on && new Date(p.ends_on + "T23:59:59Z") < new Date() ? "This fundraiser has ended." : S.settings.fundraising ? "Donations open as soon as the group adds its payout account." : "Donations are paused right now.") : "This is a community project without a fundraiser."}</h3>
+            <p class="muted" style="margin-top:8px">${p.proposal ? "Read the full proposal and its budget, or give to one of the groups' fundraisers." : p.fundraiser ? "Check back soon, or give to another project in the meantime." : "Level 100 projects are listed so people can follow them. You can still help with materials or a partnership."}</p>
+            <div class="row flexwrap" style="gap:10px;margin-top:16px"><a class="btn primary" href="#/project/${p.id}${p.proposal ? "/proposal" : ""}">${p.proposal ? "View full proposal" : "See the project"}</a><a class="btn outline" href="#/involved">Offer materials</a>${open.length ? `<a class="btn outline" href="#/give">Projects taking donations</a>` : ""}</div>
           </div></div></section>`,
       };
     }
