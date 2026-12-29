@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open the app · TTFPP Impact</title>
+<link rel="icon" href="../img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site.css?v=my8v4pu1">
+<style>body{padding-top:var(--nav-h)}.doc{max-width:780px;margin:0 auto;padding:36px 20px 56px}.doc h1{font-size:34px;font-weight:800;margin:6px 0 4px;line-height:1.15}.doc h2{font-size:19px;margin:28px 0 8px}.doc p,.doc li{line-height:1.65}.doc p+p{margin-top:10px}.doc ul,.doc ol{padding-left:22px}.doc li+li{margin-top:4px}</style>
+</head><body>
+<header class="top solid"><div class="wrap"><div class="bar"><a class="brand" href="../#/"><img src="../img/logo.png" alt="" width="40" height="40"><span><b>TTFPP Impact</b><small>by The TTFPP App</small></span></a><a class="btn outline" style="margin-left:auto" href="../#/faq">FAQ &amp; contact</a></div></div></header>
+<main class="doc"><meta name="robots" content="noindex">
+<div class="card pad" style="margin-top:18px;text-align:center"><h1 style="margin-top:0">Opening The TTFPP App…</h1>
+<p id="msg">If nothing happens, open the app on your phone and enter the code there.</p>
+<p id="code" style="font:700 34px/1.2 ui-monospace,Consolas,monospace;letter-spacing:8px;color:#1a6b23;margin:18px 0"></p>
+<p><a id="go" class="btn" href="#">Open the app</a></p>
+<p class="muted small" style="margin-top:16px">Don't have the app? <a href="../download/">Download it</a>.</p></div>
+<script>
+(function(){var q=new URLSearchParams(location.search),to=q.get("to"),e=q.get("email")||"",c=(q.get("code")||"").replace(/\D/g,"").slice(0,6);
+var link="ttfppcompanion://";if(to==="reset")link+="auth/reset-password?email="+encodeURIComponent(e)+"&code="+c;
+document.getElementById("go").href=link;if(c){document.getElementById("code").textContent=c;document.getElementById("msg").textContent="If the app doesn't open, open it, tap Forgot password? and enter this code:";}
+setTimeout(function(){location.href=link},300);})();
+</script></main>
+<footer class="foot"><div class="wrap"><div class="foot-bottom" style="border-top:0"><span><a style="color:#fff" href="../#/">Home</a> · <a style="color:#fff" href="../privacy/">Privacy</a> · <a style="color:#fff" href="../terms/">Terms</a> · <a style="color:#fff" href="../delete-account/">Delete account</a> · <a style="color:#fff" href="mailto:natrixtechnologies@gmail.com">natrixtechnologies@gmail.com</a></span><span>© 2026 Natrix Technologies · Made with ❤️ in Tamale for UDS students</span></div></div></footer>
+</body></html>
