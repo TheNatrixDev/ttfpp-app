@@ -1,23 +1,61 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open the app · TTFPP Impact</title>
+<meta name="robots" content="noindex">
+<title>Reset your password · The TTFPP App</title>
 <link rel="icon" href="../img/emblem.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../site.css?v=mya7fnyw">
-<style>body{padding-top:var(--nav-h)}.doc{max-width:780px;margin:0 auto;padding:36px 20px 56px}.doc h1{font-size:34px;font-weight:800;margin:6px 0 4px;line-height:1.15}.doc h2{font-size:19px;margin:28px 0 8px}.doc p,.doc li{line-height:1.65}.doc p+p{margin-top:10px}.doc ul,.doc ol{padding-left:22px}.doc li+li{margin-top:4px}</style>
+<style>
+:root{--g:#1a6b23;--gd:#0f4416;--ink:#14211a;--muted:#5d6b62;--line:#e3ebe5;--sage:#eef5ef}
+*{box-sizing:border-box;margin:0}
+body{min-height:100svh;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:radial-gradient(120% 80% at 50% 0%,#24863a 0%,var(--g) 45%,var(--gd) 100%);display:flex;flex-direction:column;align-items:center;padding:28px 16px}
+.top{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;margin:8px 0 26px}
+.top img{height:46px;width:auto}.top i{width:2px;align-self:stretch;margin:4px 0;background:#fff;opacity:.85;border-radius:1px}
+.top span{display:flex;flex-direction:column;font-weight:700;font-size:14px;line-height:1.05}.top b{font-size:21px;font-weight:800;margin-top:2px}
+.card{width:min(100%,440px);background:#fff;border-radius:24px;padding:32px 26px 26px;box-shadow:0 30px 60px -30px rgba(0,0,0,.55);text-align:center}
+.badge{width:64px;height:64px;border-radius:20px;background:var(--sage);display:grid;place-items:center;margin:0 auto 18px}
+.badge svg{width:30px;height:30px;stroke:var(--g);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.lead{color:var(--muted);font-size:15.5px;line-height:1.55;margin-top:10px}
+.code{display:flex;justify-content:center;gap:8px;margin:24px 0 10px}
+.code span{width:46px;height:58px;border-radius:14px;border:1.5px solid var(--line);background:#fafcfa;display:grid;place-items:center;font:800 28px/1 ui-monospace,Consolas,monospace;color:var(--g)}
+.copy{background:none;border:0;color:var(--g);font:600 14px Inter,sans-serif;cursor:pointer;padding:6px 10px;border-radius:10px}.copy:hover{background:var(--sage)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;border-radius:16px;background:var(--g);color:#fff;font-weight:700;font-size:16px;text-decoration:none;margin-top:20px}
+.btn:hover{background:var(--gd)}
+.steps{text-align:left;margin-top:24px;padding-top:20px;border-top:1px solid var(--line);display:grid;gap:12px}
+.steps div{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;line-height:1.5;color:var(--ink)}
+.steps em{flex:none;width:24px;height:24px;border-radius:50%;background:var(--sage);color:var(--g);font:700 12.5px/24px Inter,sans-serif;text-align:center;font-style:normal}
+.note{color:var(--muted);font-size:13px;margin-top:20px;line-height:1.5}.note a{color:var(--g);font-weight:600}
+.foot{color:rgba(255,255,255,.75);font-size:12.5px;margin-top:22px;text-align:center}
+.hide{display:none!important}
+@media (max-width:380px){.code span{width:40px;height:52px;font-size:24px}.card{padding:26px 18px 20px}}
+</style>
 </head><body>
-<header class="top solid"><div class="wrap"><div class="bar"><a class="brand" href="../#/"><img src="../img/logo-impact-head.png" alt="TTFPP Impact" height="54"></a><a class="btn outline" style="margin-left:auto" href="../#/faq">FAQ &amp; contact</a></div></div></header>
-<main class="doc"><meta name="robots" content="noindex">
-<div class="card pad" style="margin-top:18px;text-align:center"><h1 style="margin-top:0">Opening The TTFPP App…</h1>
-<p id="msg">If nothing happens, open the app on your phone and enter the code there.</p>
-<p id="code" style="font:700 34px/1.2 ui-monospace,Consolas,monospace;letter-spacing:8px;color:#1a6b23;margin:18px 0"></p>
-<p><a id="go" class="btn" href="#">Open the app</a></p>
-<p class="muted small" style="margin-top:16px">Don't have the app? <a href="../download/">Download it</a>.</p></div>
+<a class="top" href="../#/"><img src="../img/emblem-white.png" alt=""><i></i><span>The TTFPP<b>App</b></span></a>
+<main class="card">
+  <div class="badge"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+  <h1 id="title">Reset your password</h1>
+  <p class="lead" id="msg">We're opening The TTFPP App so you can choose a new password.</p>
+  <div id="codeBox" class="hide">
+    <div class="code" id="code" aria-label="Your reset code"></div>
+    <button class="copy" id="copy" type="button">Copy the code</button>
+  </div>
+  <a id="go" class="btn" href="#">Open the app</a>
+  <div class="steps" id="steps">
+    <div><em>1</em><span>Open The TTFPP App on your phone.</span></div>
+    <div><em>2</em><span>On the sign-in screen, tap <b>Forgot password?</b></span></div>
+    <div><em>3</em><span>Enter your email and the code above, then choose a new password.</span></div>
+  </div>
+  <p class="note">The code only works for a short time. Didn't ask for this? You can ignore the email; your password stays the same.<br>No app yet? <a href="../download/">Download it</a></p>
+</main>
+<p class="foot">© 2026 Natrix Technologies</p>
 <script>
 (function(){var q=new URLSearchParams(location.search),to=q.get("to"),e=q.get("email")||"",c=(q.get("code")||"").replace(/\D/g,"").slice(0,6);
 var link="ttfppcompanion://";if(to==="reset")link+="auth/reset-password?email="+encodeURIComponent(e)+"&code="+c;
-document.getElementById("go").href=link;if(c){document.getElementById("code").textContent=c;document.getElementById("msg").textContent="If the app doesn't open, open it, tap Forgot password? and enter this code:";}
-setTimeout(function(){location.href=link},300);})();
-</script></main>
-<footer class="foot"><div class="wrap"><div class="foot-bottom" style="border-top:0"><span><a style="color:#fff" href="../#/">Home</a> · <a style="color:#fff" href="../privacy/">Privacy</a> · <a style="color:#fff" href="../terms/">Terms</a> · <a style="color:#fff" href="../delete-account/">Delete account</a> · <a style="color:#fff" href="mailto:natrixtechnologies@gmail.com">natrixtechnologies@gmail.com</a></span><span>© 2026 Natrix Technologies · Made with ❤️ in Tamale for UDS students</span></div></div></footer>
+document.getElementById("go").href=link;
+if(c){document.getElementById("codeBox").classList.remove("hide");document.getElementById("code").innerHTML=c.split("").map(function(d){return"<span>"+d+"</span>"}).join("");
+document.getElementById("msg").textContent="If the app didn't open by itself, use this code in the app.";
+document.getElementById("copy").onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(function(){b.textContent="Copied"},function(){b.textContent=c});};}
+else{document.getElementById("steps").classList.add("hide");}
+setTimeout(function(){location.href=link},400);})();
+</script>
 </body></html>
