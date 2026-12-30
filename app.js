@@ -58,6 +58,20 @@
       .join("");
   // *word* in an admin's title is shown in gold.
   const titleHtml = (t) => esc(t).replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  // A built-in section's heading, with what the admins wrote in its place (Site content).
+  const secOf = (pg, key, d) => {
+    const o = (((CMS.pages && CMS.pages[pg]) || {}).heads || {})[key] || {};
+    return { kicker: o.kicker || d.kicker, title: o.title || d.title, text: o.text || d.text, items: o.items || [] };
+  };
+  const headHtml = (pg, key, d, cls = "", style = "") => {
+    const h = secOf(pg, key, d);
+    return `<div class="head${cls ? " " + cls : ""}"${style ? ` style="${style}"` : ""}>${h.kicker ? `<span class="kicker">${esc(h.kicker)}</span>` : ""}<h2>${titleHtml(h.title)}</h2>${h.text ? `<p>${esc(h.text)}</p>` : ""}</div>`;
+  };
+  // A section's cards ([icon, title, text]), with the admins' wording where they gave it.
+  const itemsOf = (pg, key, list) => {
+    const o = secOf(pg, key, {}).items;
+    return list.map(([i, t, d], n) => [i, (o[n] && o[n].title) || t, (o[n] && o[n].text) || d]);
+  };
   const paras = (t) =>
     String(t || "")
       .split(/\n{2,}/)
@@ -224,7 +238,10 @@
     // A sticky filter bar takes the top: the nav slides away while it is stuck.
     const stickNav = () => {
       const bar = document.querySelector(".filters.stick");
-      const stuck = !!bar && window.innerWidth > 860 && bar.getBoundingClientRect().top <= 1;
+      // Stuck only while pinned: once its section scrolls away the bar's top
+      // goes past 0 and the nav comes back.
+      const r = bar && bar.getBoundingClientRect();
+      const stuck = !!r && window.innerWidth > 860 && r.top <= 1 && r.top > -2 && r.bottom > 0;
       $("#top").classList.toggle("hide", stuck);
       if (bar) bar.classList.toggle("stuck", stuck);
     };
@@ -558,19 +575,19 @@
         <div id="aboutBox">${aboutTab()}</div>
       </div></section>`,
       cedi: `<section class="band cream" id="cedi"><div class="wrap">
-        <div class="head"><span class="kicker">Small gifts, together</span><h2>The power of your cedi</h2><p>No single gift builds a classroom. But a hundred small ones do. Here is what your cedis become, at the prices groups use in their budgets.</p></div>
+        ${headHtml("home", "cedi", {"kicker": "Small gifts, together", "title": "The power of your cedi", "text": "No single gift builds a classroom. But a hundred small ones do. Here is what your cedis become, at the prices groups use in their budgets."})}
         <div id="cediBox">${cediView(S)}</div>
       </div></section>`,
       projects: `<section class="band mint" id="projects"><div class="wrap">
-        <div class="head" style="max-width:none"><span class="kicker">Projects</span>
-          <div class="proj-head"><h2>Explore community projects</h2><div class="search big">${ic("search")}<input class="input" id="homeQ" placeholder="Search projects, communities or groups…" value="${esc(homeState.q || "")}" aria-label="Search projects"></div></div>
-          <p>Each one began with a community saying, "this is what we need most." Tap a card to meet it.</p></div>
+        <div class="head" style="max-width:none">${(() => { const h = secOf("home", "projects", { kicker: "Projects", title: "Explore community projects", text: "Each one began with a community saying, \"this is what we need most.\" Tap a card to meet it." }); return `<span class="kicker">${esc(h.kicker)}</span>
+          <div class="proj-head"><h2>${titleHtml(h.title)}</h2>`; })()}<div class="search big">${ic("search")}<input class="input" id="homeQ" placeholder="Search projects, communities or groups…" value="${esc(homeState.q || "")}" aria-label="Search projects"></div></div>
+          <p>${esc(secOf("home", "projects", { text: 'Each one began with a community saying, "this is what we need most." Tap a card to meet it.' }).text)}</p></div>
         <div class="pills" id="homeCats" style="margin-bottom:20px">${cats.map((c) => `<button class="pill ${homeState.cat === c ? "on" : ""}" data-cat="${c}">${c === "all" ? "All" : esc(cat(c).label)}</button>`).join("")}</div>
         <div class="carousel"><button class="arrow prev" id="cPrev" aria-label="Previous projects">‹</button><div class="track" id="homeTrack">${trackHtml()}</div><button class="arrow next" id="cNext" aria-label="More projects">›</button></div>
         <p class="center" style="margin-top:14px"><a class="more-link" id="homeAll" href="#/projects">Browse all ${plural(S.projects.length, "project")} ${ic("arrow-right", "sm")}</a></p>
       </div></section>`,
       map: `<section class="band white" id="map"><div class="wrap">
-        <div class="head"><span class="kicker">Communities</span><h2>Where the groups live and work</h2><p>Every pin is a community that opened its doors to our students. Tap one to hear what it told them, and what they plan to do about it.</p></div>
+        ${headHtml("home", "map", {"kicker": "Communities", "title": "Where the groups live and work", "text": "Every pin is a community that opened its doors to our students. Tap one to hear what it told them, and what they plan to do about it."})}
         <div class="card map-card">
           <div class="map-box" id="mapBox">${mapSvg(comms)}</div>
           <div class="comm-panel" id="commPanel">${commPanel(comms)}</div>
@@ -578,28 +595,28 @@
         <p class="xs soft" style="margin-top:12px">Map boundaries © OpenStreetMap contributors, via geoBoundaries.</p>
       </div></section>`,
       how: `<section class="band white"><div class="wrap">
-        <div class="head"><span class="kicker">How it works</span><h2>From a conversation to a finished project</h2><p>Four steps, and you can watch every one of them.</p></div>
-        <div class="grid g4 how">${[
+        ${headHtml("home", "how", {"kicker": "How it works", "title": "From a conversation to a finished project", "text": "Four steps, and you can watch every one of them."})}
+        <div class="grid g4 how">${itemsOf("home", "how", [
           ["clipboard-list", "Listen", "Students sit with households, schools, clinics and leaders, and record what they hear in the app, even with no network."],
           ["chart-column", "Rank and plan", "Together with the community, the group ranks its problems and writes a costed plan for the one that hurts most."],
           ["hand-heart", "Give", "You give by mobile money or card. Your gift is kept safe for the group, and sent to it when the work needs paying for."],
           ["camera", "See it done", "The group posts updates as the work goes on, and photos when it is finished, so you see what your gift became."],
-        ]
+        ])
           .map(([i, t, d]) => `<div class="card step-card reveal"><div class="top"><span class="icon-box">${ic(i)}</span><h3>${t}</h3></div><p class="muted small">${d}</p></div>`)
           .join("")}</div>
       </div></section>`,
       stories: `<section class="band tint"><div class="wrap">
-        <div class="split-head"><div class="head"><span class="kicker">From the field</span><h2>Field stories and updates</h2><p>In the groups' own words, from the communities they serve.</p></div><a class="btn outline" href="#/stories">All stories ${ic("arrow-right")}</a></div>
+        <div class="split-head">${headHtml("home", "stories", {"kicker": "From the field", "title": "Field stories and updates", "text": "In the groups' own words, from the communities they serve."})}<a class="btn outline" href="#/stories">All stories ${ic("arrow-right")}</a></div>
         <div class="grid g3">${S.updates.slice(0, 3).map(storyCard(S)).join("") || `<div class="card empty" style="grid-column:1/-1">No updates yet.</div>`}</div>
       </div></section>`,
       transparency: `<section class="band white"><div class="wrap">
-        <div class="head"><span class="kicker">Transparency</span><h2>Your gift is watched over, every step</h2><p>Trust is the whole point. This is exactly what happens to the money you give.</p></div>
-        <div class="trust">${[
+        ${headHtml("home", "transparency", {"kicker": "Transparency", "title": "Your gift is watched over, every step", "text": "Trust is the whole point. This is exactly what happens to the money you give."})}
+        <div class="trust">${itemsOf("home", "transparency", [
           ["hand-heart", "It is kept for the group", "Your gift is held safely for the student group and sent to its own account only when the group asks and we have checked the request. We never take a cut."],
           ["message-square", "Their coordinator is told", "When money is sent to a group, the community's coordinator gets a text saying how much and what it is for."],
           ["phone", "We call the elders", "We then call the community to check that the work is real and happening, and we keep a note of every call."],
           ["camera", "The photos come home", "When the work is done, the group marks the project finished and posts the photos here for you to see."],
-        ]
+        ])
           .map(([i, t, d], n) => `<div class="trust-step reveal"><span class="trust-n">${n + 1}</span><div><h3>${ic(i, "sm")} ${t}</h3><p class="muted">${d}</p></div></div>`)
           .join("")}</div>
       </div></section>`,
@@ -622,7 +639,7 @@
         </div>
       </div></section>`,
       faq: `<section class="band cream"><div class="wrap" style="max-width:900px">
-        <div class="head center"><span class="kicker">Questions</span><h2>Questions people ask</h2></div>
+        ${headHtml("home", "faq", {"kicker": "Questions", "title": "Questions people ask"}, "center")}
         <div id="homeFaq">${faqHtml(FAQS().slice(0, 4))}</div>
         <p class="center" style="margin-top:20px"><a class="btn outline" href="#/faq">All questions, policies and contact ${ic("arrow-right", "sm")}</a></p>
       </div></section>`,
@@ -1402,15 +1419,15 @@
         </div>
       </div></section>`,
       steps: `<section class="band mint"><div class="wrap">
-        <div class="head"><span class="kicker">Step by step</span><h2>Your gift is watched over, every step</h2><p>Nobody takes your money out unseen.</p></div>
-        <div class="trust">${[
+        ${headHtml("transparency", "steps", {"kicker": "Step by step", "title": "Your gift is watched over, every step", "text": "Nobody takes your money out unseen."})}
+        <div class="trust">${itemsOf("transparency", "steps", [
           ["hand-heart", "It is kept for the group", "Your gift is held safely for the student group. We never take a cut; Paystack's small processing fee comes out of each gift."],
           ["users", "The group decides together", "Every member of the group must approve a request for money, and we check it with the community before Paystack sends it to the group's account."],
           ["message-square", "Their coordinator is told", "When money is sent to a group, the community's coordinator gets a text saying how much and what it is for."],
           ["phone", "We call the elders", "We then call the community to check that the work is real and happening, and we keep a note of every call."],
           ["camera", "The photos come home", "When the work is done, the group marks the project finished and posts the photos on its page for you to see."],
           ["mail", "You can always ask", "Something doesn't look right? Write to us. We will ask the group and the community, and tell you what we find."],
-        ]
+        ])
           .map(([i, t, d], n) => `<div class="trust-step reveal"><span class="trust-n">${n + 1}</span><div><h3>${ic(i, "sm")} ${t}</h3><p class="muted">${d}</p></div></div>`)
           .join("")}</div>
       </div></section>`,
@@ -1499,7 +1516,7 @@
         </div></section>`
         : "",
       grid: `<section class="band mint"><div class="wrap">
-        <div class="head"><span class="kicker">Latest from the field</span><h2>Every story, as the groups post it</h2><p>Filter by what you want to see.</p></div>
+        ${headHtml("stories", "grid", {"kicker": "Latest from the field", "title": "Every story, as the groups post it", "text": "Filter by what you want to see."})}
         <div class="pills" style="margin-bottom:24px" id="sKinds">${KINDS.map(([k, l]) => `<button class="pill ${storyState.cat === k ? "on" : ""}" data-k="${k}">${l}</button>`).join("")}</div>
         <div id="sGrid">${gridHtml()}</div>
       </div></section>`,
@@ -1595,7 +1612,7 @@
         </div>
       </div></section>`,
       who: `<section class="band mint"><div class="wrap">
-        <div class="head"><span class="kicker">The team</span><h2>Who's behind it</h2></div>
+        ${headHtml("about", "who", {"kicker": "The team", "title": "Who's behind it"})}
         <div class="grid g2">
           <div class="card pad"><span class="icon-box">${ic("sprout")}</span><h3 style="margin-top:12px">${DEV}</h3><p class="muted" style="margin-top:8px">A one-person software startup in Tamale, founded by a student at the University for Development Studies. The founder designs, builds and runs The TTFPP App and ${BRAND}, with feedback from the students who use them.</p></div>
           <div class="card pad"><span class="icon-box amber">${ic("shield-check")}</span><h3 style="margin-top:12px">Independent, and open about it</h3><p class="muted" style="margin-top:8px">${BRAND} is not an official UDS or TTFPP website. The university runs the programme; the app is a tool students choose to use. Donations go straight to each group's account, and the app takes no share.</p></div>
@@ -1649,13 +1666,13 @@
     const h = heroOf("involved", { kicker: "Help in other ways", title: "Some help can't be sent *by mobile money*", text: "The groups have the community's trust and a costed plan. What stands between that plan and a finished classroom is often a truckload of cement, or a partner willing to stand with them. That could be you.", image: IMG.community });
     const parts = {
       roles: `<section class="band white" id="roles"><div class="wrap">
-        <div class="head"><span class="kicker">Ways to help</span><h2>Two ways to help</h2><p>Pick one. It fills in the form below.</p></div>
+        ${headHtml("involved", "roles", {"kicker": "Ways to help", "title": "Two ways to help", "text": "Pick one. It fills in the form below."})}
         <div class="grid g2">
           ${ROLES.map(([i, t, sub, d, chip, tone]) => `<button class="card way" data-role="${esc(t)}"><span class="icon-box ${tone}" style="width:58px;height:58px">${ic(i, "xl")}</span><h3>${t}</h3><div style="font-weight:700">${sub}</div><p class="muted">${d}</p><span class="tag plain" style="align-self:flex-start">${chip}</span><span class="go">${t === "Partner with us" ? "Partner with us" : "I'd like to give items"} ${ic("arrow-right", "sm")}</span></button>`).join("")}
         </div>
       </div></section>`,
       form: `<section class="band mint" id="form"><div class="wrap">
-        <div class="head"><span class="kicker">Get in touch</span><h2>Tell us how you'd like to help</h2><p>Send your details and we will get back to you within 48 hours.</p></div>
+        ${headHtml("involved", "form", {"kicker": "Get in touch", "title": "Tell us how you'd like to help", "text": "Send your details and we will get back to you within 48 hours."})}
         <div class="cols-75">
           <form class="card pad" id="iForm" novalidate>
             <h3>Expression of interest</h3>
@@ -1754,7 +1771,7 @@
     const h = heroOf("download", { kicker: "For UDS students on the TTFPP", title: "Spend less time on paper, *more time with people*", text: "Made for UDS Level 100 and Level 200 students on the TTFPP. Fill your surveys where there is no network, keep your whole group in step, see your community in figures and build your report together.", image: IMG.learn });
     const parts = {
       features: `<section class="band white"><div class="wrap">
-        <div class="head"><span class="kicker">Inside the app</span><h2>Built for the realities of fieldwork</h2><p>Tools for surveying in the community and working as a group.</p></div>
+        ${headHtml("download", "features", {"kicker": "Inside the app", "title": "Built for the realities of fieldwork", "text": "Tools for surveying in the community and working as a group."})}
         <div class="cols-55" style="align-items:center">
           <div class="grid g2">
             ${[
@@ -1770,7 +1787,7 @@
         </div>
       </div></section>`,
       steps: `<section class="band mint"><div class="wrap">
-        <div class="head"><span class="kicker">Get started</span><h2>Get started in three steps</h2><p>Set up your group before you leave for the community.</p></div>
+        ${headHtml("download", "steps", {"kicker": "Get started", "title": "Get started in three steps", "text": "Set up your group before you leave for the community."})}
         <div class="grid g3">
           ${[
             ["smartphone", "Download and join your group", "Install the app, sign in, and enter your level, campus and group number (for example Level 100, Group 12).", ""],
@@ -1782,7 +1799,7 @@
         </div>
       </div></section>`,
       guides: `<section class="band white"><div class="wrap">
-        <div class="head"><span class="kicker">Help</span><h2>Quick guides</h2><p>Short, step-by-step help for the things students ask about most.</p></div>
+        ${headHtml("download", "guides", {"kicker": "Help", "title": "Quick guides", "text": "Short, step-by-step help for the things students ask about most."})}
         <div class="grid g3">
           ${[
             ["setup", "home"],
