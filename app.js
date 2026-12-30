@@ -109,6 +109,8 @@
       sitePromise = call({ action: "site" }).then((r) => {
         if (!r || !r.success) return Promise.reject(r);
         CMS = r.content || {};
+        // Level 100 groups don't have projects, only fundraisers.
+        r.projects = (r.projects || []).filter((p) => p.level !== "Level 100" || p.fundraiser);
         return r;
       });
     return sitePromise.catch((e) => {
@@ -280,6 +282,8 @@
   // Shared bits ─────────────────────────────────────────────────────────
   const projectCard = (p) => {
     const c = cat(p.category);
+    // A fundraiser (every Level 100 card is one) has Donate; a Level 200
+    // project or proposal without a fundraiser doesn't.
     const funding = p.fundraiser && p.goal_pesewas && !p.proposal;
     return `<article class="card pcard" data-href="#/project/${p.id}" tabindex="0" role="link" aria-label="${esc(p.title)}">
       ${photo(coverOf(p), p.category, "", "", `<span class="tag ${c.tone} badge">${ic(c.icon)} ${esc(c.label)}</span>`)}
@@ -310,17 +314,17 @@
   };
   const errorView = (msg = "We couldn't load this right now.") =>
     `<section class="hero short"><div class="bg"><img src="${IMG.hero}" alt=""></div><div class="wrap"><div class="hero-copy"><h1>Something went wrong</h1><p class="lead">${esc(msg)}</p><div class="hero-actions"><button class="btn white" onclick="location.reload()">Try again</button></div></div></div></section>`;
-  const phone = (shot) => `<div class="phone"><div class="screen"><img src="${SHOT(shot)}" alt="The TTFPP App: ${esc(shot)} screen" loading="lazy"></div></div>`;
+  const phone = (shot) => `<div class="phone"><i class="ph-btn l1"></i><i class="ph-btn l2"></i><i class="ph-btn r1"></i><div class="screen"><span class="island"></span><img src="${SHOT(shot)}" alt="The TTFPP App: ${esc(shot)} screen" loading="lazy"></div></div>`;
   const badges = (st, extra = "") =>
     `<div class="badges" ${extra}>
       <button class="store" data-dl="play" aria-label="Get it on Google Play"><img src="${BADGE.play}" alt="Get it on Google Play"></button>
-      <button class="store soon" data-dl="apple" aria-label="Download on the App Store (coming soon)"><img src="${BADGE.apple}" alt="Download on the App Store"><span class="soon-tag">Coming soon</span></button>
+      ${st && st.apple_url ? `<button class="store" data-dl="apple" aria-label="Download on the App Store"><img src="${BADGE.apple}" alt="Download on the App Store"></button>` : `<button class="store soon" data-dl="apple" aria-label="Download on the App Store (coming soon)"><img src="${BADGE.apple}" alt="Download on the App Store"><span class="soon-tag">Coming soon</span></button>`}
     </div>`;
   const bindBadges = (root, st) =>
     $$("[data-dl]", root).forEach(
       (b) =>
         (b.onclick = () => {
-          if (b.dataset.dl === "apple") return toast("The iPhone app is coming soon. For now, The TTFPP App is on Android.");
+          if (b.dataset.dl === "apple") return st && st.apple_url ? (location.href = st.apple_url) : toast("The iPhone app is coming soon. For now, The TTFPP App is on Android.");
           const link = st.play_url || st.apk_url;
           if (link) location.href = link;
           else toast("The Android download is coming soon. Check back here.");
@@ -492,16 +496,18 @@
         <div class="comm-list">${list.map((x) => `<button class="pill" data-comm="${esc(x.key)}">${esc(x.name)}</button>`).join("")}</div>`;
     return `<div class="row between"><span class="kicker">${ic("map-pin", "sm")} ${esc(c.region ? c.region + " Region" : "Community")}</span><button class="btn ghost sm" data-comm="">${ic("x", "sm")} All communities</button></div>
       <h3 style="margin-top:10px">${esc(c.name)}</h3>
-      ${c.projects
-        .slice(0, 2)
-        .map(
-          (p) => `<div class="comm-proj">
-          <div class="lbl p">${ic("triangle-alert", "sm")} The problem</div><p>${esc(excerpt(p.description || p.summary || "The need the community ranked highest.", 220))}</p>
-          <div class="lbl s">${ic("lightbulb", "sm")} The proposed solution</div><p><b style="color:var(--ink)">${esc(p.title)}</b>${p.summary && p.description ? `. ${esc(excerpt(p.summary, 160))}` : ""}</p>
-          <a class="btn outline" href="#/project/${p.id}${p.proposal ? "/proposal" : ""}">${p.proposal ? "Read the proposal" : "See the project"} ${ic("arrow-right", "sm")}</a>
-        </div>`,
-        )
-        .join("")}`;
+      ${(() => {
+        // One problem and its proposed solution; a group's fundraiser for the same community is kept below it.
+        const main = c.projects.find((p) => p.proposal) || c.projects[0];
+        const fund = c.projects.find((p) => p !== main && p.accepting);
+        if (!main) return "";
+        return `<div class="comm-proj">
+          <div class="cp-box prob"><div class="lbl p">${ic("triangle-alert", "sm")} The problem</div><p>${esc(excerpt(main.description || main.summary || "The need the community ranked highest.", 220))}</p></div>
+          <div class="cp-box sol"><div class="lbl s">${ic("lightbulb", "sm")} The proposed solution</div><p><b style="color:var(--ink)">${esc(main.title)}</b>${main.summary && main.description ? `. ${esc(excerpt(main.summary, 160))}` : ""}</p></div>
+          <a class="btn primary" href="#/project/${main.id}">See the project ${ic("arrow-right", "sm")}</a>
+          ${fund ? `<div class="cp-fund">${ic("hand-heart", "sm")}<span>Also raising funds here: <b>${esc(fund.title)}</b></span><a class="btn primary sm" href="#/give/${fund.id}">Donate</a></div>` : ""}
+        </div>`;
+      })()}`;
   };
 
   const ABOUT_TABS = () => {
@@ -534,7 +540,7 @@
     const aboutTab = () => {
       const tabs = ABOUT_TABS();
       const [, , a] = tabs.find(([k]) => k === homeState.about) || tabs[0];
-      return `<div class="about-text fade"><h3>${esc(a.title)}</h3>${paras(a.text)}</div>`;
+      return `<div class="about-text fade">${paras(a.text)}</div>`;
     };
     const parts = {
       about: `<section class="band white" id="about"><div class="wrap">
@@ -543,11 +549,12 @@
         <div id="aboutBox">${aboutTab()}</div>
       </div></section>`,
       projects: `<section class="band mint" id="projects"><div class="wrap">
-        <div class="proj-head"><div class="head"><span class="kicker">Projects</span><h2>Explore community projects</h2><p>Each one began with a community saying, "this is what we need most." Tap a card to meet it.</p></div>
-          <div class="search big">${ic("search")}<input class="input" id="homeQ" placeholder="Search projects, communities or groups…" value="${esc(homeState.q || "")}" aria-label="Search projects"></div></div>
+        <div class="head" style="max-width:none"><span class="kicker">Projects</span>
+          <div class="proj-head"><h2>Explore community projects</h2><div class="search big">${ic("search")}<input class="input" id="homeQ" placeholder="Search projects, communities or groups…" value="${esc(homeState.q || "")}" aria-label="Search projects"></div></div>
+          <p>Each one began with a community saying, "this is what we need most." Tap a card to meet it.</p></div>
         <div class="pills" id="homeCats" style="margin-bottom:20px">${cats.map((c) => `<button class="pill ${homeState.cat === c ? "on" : ""}" data-cat="${c}">${c === "all" ? "All" : esc(cat(c).label)}</button>`).join("")}</div>
         <div class="carousel"><button class="arrow prev" id="cPrev" aria-label="Previous projects">‹</button><div class="track" id="homeTrack">${trackHtml()}</div><button class="arrow next" id="cNext" aria-label="More projects">›</button></div>
-        <p class="center" style="margin-top:14px"><a class="more-link" id="homeAll" href="#/projects">Browse all ${plural(T.projects, "project")} ${ic("arrow-right", "sm")}</a></p>
+        <p class="center" style="margin-top:14px"><a class="more-link" id="homeAll" href="#/projects">Browse all ${plural(S.projects.length, "project")} ${ic("arrow-right", "sm")}</a></p>
       </div></section>`,
       map: `<section class="band white" id="map"><div class="wrap">
         <div class="head"><span class="kicker">Communities</span><h2>Where the groups live and work</h2><p>Every pin is a community that opened its doors to our students. Tap one to hear what it told them, and what they plan to do about it.</p></div>
@@ -593,8 +600,8 @@
           <div class="row flexwrap" style="gap:12px"><a class="btn primary lg" href="#/involved">Get involved ${ic("arrow-right", "sm")}</a><a class="btn outline lg" href="#/faq">Talk to us</a></div>
         </div>
       </div></section>`,
-      download: `<section class="band tight white" id="get"><div class="wrap">
-        <div class="green-panel dl-band">
+      download: `<section class="green-panel dl-full" id="get"><div class="wrap">
+        <div class="dl-band">
           <div>
             <span class="tag glass">For UDS students</span>
             <h2 style="margin-top:16px">Get The TTFPP App</h2>
@@ -867,10 +874,12 @@
       .m{color:#55635a}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cfdcd2;padding:6px 8px;text-align:left;vertical-align:top}th{background:#eef6f0}td.n,th.n{text-align:right}
     </style></head><body>
       <h1>${esc(p.title)}</h1><div class="m">${esc([p.community, p.group_number ? `Group ${p.group_number}` : "", p.level].filter(Boolean).join(" · "))} · Costed at ${GHS(p.goal_pesewas || 0, 2)}</div>
+      ${pl.issue ? `<h2>The problem</h2><p>${esc(pl.issue)}</p>` : ""}
       ${pl.goal || p.summary ? `<h2>Goal</h2><p>${esc(pl.goal || p.summary)}</p>` : ""}
       ${(pl.objectives || []).length ? `<h2>Objectives</h2><ol>${pl.objectives.map((o) => `<li>${esc(o)}</li>`).join("")}</ol>` : ""}
       ${p.description ? `<h2>The need</h2><p style="white-space:pre-line">${esc(p.description)}</p>` : ""}
-      ${(pl.activities || []).length ? `<h2>Activity plan</h2><table><tr><th>Activity</th><th>Time frame</th><th>Outputs</th><th>Responsibility</th></tr>${pl.activities.map((a) => `<tr><td>${esc(a.activity)}</td><td>${esc(a.timeFrame)}</td><td>${esc(a.outputs)}</td><td>${esc(a.responsibility)}</td></tr>`).join("")}</table>` : ""}
+      ${(pl.activities || []).length ? `<h2>Activity plan</h2><table><tr><th>Activity</th><th>Time frame</th><th>Inputs</th><th>Outputs</th><th>Responsibility</th></tr>${pl.activities.map((a) => `<tr><td>${esc(a.activity)}</td><td>${esc(a.timeFrame)}</td><td>${esc(a.inputs || "")}</td><td>${esc(a.outputs)}</td><td>${esc(a.responsibility)}</td></tr>`).join("")}</table>` : ""}
+      ${Object.values(pl.sustainability || {}).some((v) => String(v || "").trim()) ? `<h2>Sustainability</h2>${Object.entries(pl.sustainability).filter(([, v]) => String(v || "").trim()).map(([k, v]) => `<p><b>${esc(k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase()))}:</b> ${esc(v)}</p>`).join("")}` : ""}
       ${(b.rows || []).length ? `<h2>Budget</h2><table><tr>${(b.head || []).map((x, i) => `<th class="${i >= b.head.length - 2 ? "n" : ""}">${esc(x)}</th>`).join("")}</tr>${b.rows.map((r) => `<tr>${r.map((c, j) => `<td class="${j >= r.length - 2 ? "n" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</table>` : ""}
       <p class="m" style="margin-top:24px">From ${esc(BRAND)} · ${esc(ROOT)}</p>
       <script>setTimeout(function(){window.print()},300)<\/script></body></html>`);
@@ -897,8 +906,8 @@
           <button class="btn primary lg" data-bcsv ${has ? "" : "disabled"}>${ic("download")} Download the budget</button>
           <button class="btn outline lg" data-pprint>${ic("file-text")} Download the proposal</button>
         </div>
-        <p class="xs soft" style="margin:10px 0 22px">The proposal opens ready to print or save as a PDF. The group's full report is their academic work and stays private.</p>
-        ${has ? `<div class="card">${budgetTable(p.budget)}</div><p class="muted small" style="margin-top:12px">From ${p.group_number ? `Group ${esc(p.group_number)}'s` : "the group's"} proposal. Amounts in GHS, at standard material prices.</p>` : `<div class="card empty">The itemised budget appears here once the group updates its proposal in the app.</div>`}
+        <p class="xs soft" style="margin:10px 0 22px">Every line below comes from the budget section of the group's report. The proposal opens ready to print or save as a PDF.</p>
+        ${has ? `<div class="card">${budgetTable(p.budget)}</div><p class="muted small" style="margin-top:12px">From ${p.group_number ? `Group ${esc(p.group_number)}'s` : "the group's"} proposal. Amounts in GHS, at standard material prices.</p>` : `<div class="card empty">This group's report doesn't have an itemised budget yet. It appears here as soon as they add one in the app.</div>`}
       </div></section>`;
     return {
       html,
@@ -908,11 +917,41 @@
       },
     };
   };
+  // The proposal from the group's report, in full, on its own page.
+  const proposalPage = (p) => {
+    const pl = p.plan || {};
+    const has = p.budget && (p.budget.rows || []).length;
+    const sus = pl.sustainability || {};
+    const SUS = [["environment", "Environment"], ["gender", "Gender"], ["economic", "Economic"], ["cultural", "Cultural"], ["participation", "Community participation"], ["monitoring", "Monitoring and evaluation"]];
+    const susRows = Object.entries(sus).filter(([, v]) => String(v || "").trim());
+    const label = (k) => (SUS.find((x) => x[0] === k) || [k, k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase())])[1];
+    const html = `<section class="hero short hv-center"><div class="bg"><img src="${esc(p.cover_path ? url(p.cover_path) : IMG.community)}" alt=""></div><div class="wrap"><div class="hero-copy fade">
+        <span class="kicker">The proposal</span><h1 style="font-size:42px;margin-top:14px">${esc(p.title)}</h1>
+        <p class="lead">${esc([p.community, p.group_number ? `Group ${p.group_number}` : "", p.level].filter(Boolean).join(" · "))}${p.goal_pesewas ? ` · costed at ${GHS((p.budget && p.budget.total_pesewas) || p.goal_pesewas, 2)}` : ""}</p>
+        <div class="hero-actions"><a class="btn line-white lg" href="#/project/${p.id}">${ic("arrow-left", "sm")} Back to the project</a></div></div></div></section>
+      <section class="band white"><div class="wrap" style="max-width:900px">
+        <div class="dl-row">
+          <button class="btn primary lg" data-pprint>${ic("download")} Download the proposal</button>
+          <a class="btn outline lg" href="#/project/${p.id}/budget">${ic("file-text")} See the full budget</a>
+        </div>
+        ${pl.issue ? `<div class="prop-block"><span class="kicker">The problem</span><p>${esc(pl.issue)}</p></div>` : ""}
+        ${pl.goal || p.summary ? `<div class="prop-block"><span class="kicker">The goal</span><p>${esc(pl.goal || p.summary)}</p></div>` : ""}
+        ${p.description ? `<div class="prop-block"><span class="kicker">Why it matters</span><p style="white-space:pre-line">${esc(p.description)}</p></div>` : ""}
+        ${(pl.objectives || []).length ? `<div class="prop-block"><span class="kicker">Objectives</span><ol>${pl.objectives.map((o) => `<li>${esc(o)}</li>`).join("")}</ol></div>` : ""}
+        ${(pl.activities || []).length ? `<div class="prop-block"><span class="kicker">The activity plan</span><div class="table-wrap card"><table class="t"><thead><tr><th>Activity</th><th>When</th><th>Inputs</th><th>Outputs</th><th>Who</th></tr></thead><tbody>${pl.activities.map((a) => `<tr><td><b>${esc(a.activity)}</b></td><td>${esc(a.timeFrame)}</td><td>${esc(a.inputs || "")}</td><td>${esc(a.outputs)}</td><td>${esc(a.responsibility)}</td></tr>`).join("")}</tbody></table></div></div>` : ""}
+        ${has ? `<div class="prop-block"><span class="kicker">The budget</span><div class="card">${budgetTable(p.budget)}</div></div>` : ""}
+        ${susRows.length ? `<div class="prop-block"><span class="kicker">Keeping it going</span>${susRows.map(([k, v]) => `<h3 style="font-size:16px;margin-top:14px">${esc(label(k))}</h3><p class="muted">${esc(v)}</p>`).join("")}</div>` : ""}
+        ${!pl.goal && !pl.issue && !(pl.activities || []).length ? `<div class="card empty">The group hasn't finished the proposal section of its report yet.</div>` : ""}
+        <p class="xs soft" style="margin-top:24px">Written by ${p.group_number ? `Group ${esc(p.group_number)}` : "the student group"} from what ${esc(p.community || "the community")} said it needs most.</p>
+      </div></section>`;
+    return { html, mount(root) { $$("[data-pprint]", root).forEach((b) => (b.onclick = () => proposalPrint(p))); } };
+  };
   async function projectPage(arg) {
     const [id, sub] = String(arg || "").split("/");
     const [p, S] = await Promise.all([project(id), site().catch(() => null)]);
     if (!p) return { html: errorView("This project isn't available. It may have been taken down.") };
     if (sub === "budget") return budgetPage(p);
+    if (sub === "proposal" && (p.plan || p.from_report)) return proposalPage(p);
     const c = cat(p.category);
     const pics = [p.cover_path, ...(p.media || []).filter((m) => m.kind === "image").map((m) => m.path)].filter(Boolean);
     const vids = (p.media || []).filter((m) => m.kind === "video");
@@ -1055,7 +1094,7 @@
         p.from_report ? "Proposal summary" : p.title,
         `<h3 style="font-size:19px">${esc(p.title)}</h3>${p.summary ? `<p style="margin-top:8px"><b>Goal:</b> ${esc(p.summary)}</p>` : ""}<p class="muted" style="margin-top:10px;white-space:pre-line">${esc(p.description || "The group hasn't written more about this project yet.")}</p>${p.goal_pesewas ? `<p style="margin-top:12px"><b>Budget:</b> ${GHS(p.goal_pesewas, 2)}</p>` : ""}
          <div class="row flexwrap" style="gap:10px;margin-top:16px">${p.accepting ? `<a class="btn gold" href="#/give/${p.id}" onclick="document.getElementById('modal').hidden=true">Donate</a>` : ""}${p.budget ? `<a class="btn outline" href="#/project/${p.id}/budget" onclick="document.getElementById('modal').hidden=true">View full budget</a>` : ""}</div>
-         <p class="xs soft" style="margin-top:14px">The full report is the group's academic work and stays private.</p>`,
+`,
       );
     const openBudget = () => modal("The full budget", `<h3 style="font-size:17px">${esc(p.title)}</h3><p class="muted small" style="margin:6px 0 14px">From Group ${esc(p.group_number || "")}'s proposal. Amounts in GHS.</p>${budgetTable(p.budget)}`);
     return {
@@ -1088,9 +1127,8 @@
           const mb = $("#mBudget");
           if (mb) mb.onclick = openBudget;
         };
-        $$("[data-proposal]", root).forEach((b) => (b.onclick = prop));
-        $$("[data-budget]", root).forEach((b) => (b.onclick = openBudget));
-        if (sub === "proposal") setTimeout(prop, 150);
+        $$("[data-proposal]", root).forEach((b) => (b.onclick = () => (p.plan || p.from_report ? (location.hash = `#/project/${p.id}/proposal`) : prop())));
+        $$("[data-budget]", root).forEach((b) => (b.onclick = () => (location.hash = `#/project/${p.id}/budget`)));
         // The team: one slide at a time, every 4 seconds, with arrows.
         const tm = $("#team", root);
         if (tm && slides.length > 1) {
@@ -1155,7 +1193,7 @@
     if (!p) {
       return {
         html:
-          giveHero("Support a community project", "Choose the project your gift goes to. It goes straight to that student group's own account and pays for what the community chose.") +
+          giveHero("Stand with a community", "Each of these was chosen by the community itself. Whatever you give goes straight to the student group's own account and pays for exactly that.") +
           `<section class="band mint"><div class="wrap">${
             open.length
               ? `<div class="head"><h2>Projects taking donations</h2></div><div class="grid g3">${open.map(projectCard).join("")}</div>`
@@ -1198,9 +1236,9 @@
       giveHero("Support this project", "Your gift goes straight to the student group's own account and pays for the project the community chose.", url(coverOf(p)) || IMG.hero) +
       `<section class="band mint" style="padding-top:44px"><div class="wrap cols-75">
       <form id="giveForm" class="stack" novalidate>
-        <div class="card pad"><h3><span class="step-n">1</span>Your project</h3>
-          <div class="locked" style="margin-top:14px">${photo(coverOf(p), p.category)}<div style="flex:1"><b>${esc(p.title)}</b><span class="xs soft">${esc(p.community || "")} · ${pct(p)}% funded</span></div>${ic("lock", "sm")}</div>
-          <p class="xs soft" style="margin-top:10px">Your gift goes to this project only. <a href="#/give">Choose a different project</a></p>
+        <div class="card pad"><h3><span class="step-n">1</span>Support this project</h3>
+          <div class="locked" style="margin-top:14px">${photo(coverOf(p), p.category)}<div style="flex:1"><b>${esc(p.title)}</b><span class="xs soft">${esc(p.community || "")} · ${pct(p)}% funded</span></div></div>
+          <p class="xs soft" style="margin-top:10px">Your gift goes to this project only. <a href="#/give">Give to another project instead</a></p>
         </div>
         <div class="card pad"><h3><span class="step-n">2</span>Choose an amount</h3>
           <div class="amounts" style="margin-top:14px">${[20, 50, 100, 250, 500].map((a) => `<button type="button" data-a="${a}" class="${!give.custom && give.amount === a ? "on" : ""}">GH₵ ${a}</button>`).join("")}</div>
