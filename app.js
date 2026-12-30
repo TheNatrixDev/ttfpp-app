@@ -221,6 +221,15 @@
     $("#year").textContent = new Date().getFullYear();
     $("#menuBtn").onclick = () => ($("#drawer").classList.toggle("open"), setSolid());
     window.addEventListener("scroll", setSolid, { passive: true });
+    // A sticky filter bar takes the top: the nav slides away while it is stuck.
+    const stickNav = () => {
+      const bar = document.querySelector(".filters.stick");
+      const stuck = !!bar && window.innerWidth > 860 && bar.getBoundingClientRect().top <= 1;
+      $("#top").classList.toggle("hide", stuck);
+      if (bar) bar.classList.toggle("stuck", stuck);
+    };
+    window.addEventListener("scroll", stickNav, { passive: true });
+    window.addEventListener("hashchange", () => $("#top").classList.remove("hide"));
     $("#modal").onclick = (e) => {
       if (e.target.id === "modal" || e.target.closest(".x")) closeModal();
     };
@@ -1615,9 +1624,8 @@
     };
     const html =
       heroHtml(h, {
-        cls: "hv-split",
-        side: `<div class="hv-frame"><img src="${esc(h.image)}" alt=""></div>`,
-        actions: `<a class="btn primary lg" href="#/projects">Explore the projects ${ic("arrow-right")}</a><a class="btn outline lg" href="#/about" id="toContact">Contact us</a>`,
+        cls: "hv-center",
+        actions: `<a class="btn white lg" href="#/projects">Explore the projects ${ic("arrow-right")}</a><a class="btn line-white lg" href="#/about" id="toContact">Contact us</a>`,
       }) + arrange("about", parts);
     return {
       html,

@@ -448,7 +448,8 @@ footer.foot::before { content: ""; position: absolute; right: -120px; top: -160p
 .hero.home-hero { min-height: 100vh; min-height: 100svh; }
 
 /* ── Home: projects heading with the search beside it ─────────────── */
-.proj-head { display: grid; grid-template-columns: auto minmax(280px, 520px); justify-content: space-between; align-items: center; gap: 40px; margin-top: 10px; }
+.proj-head { display: grid; grid-template-columns: auto minmax(240px, 380px); justify-content: space-between; align-items: center; gap: 64px; margin-top: 10px; }
+.proj-head .search.big .input { height: 48px; font-size: 15px; }
 .proj-head h2 { margin: 0; }
 @media (max-width: 900px) { .proj-head { grid-template-columns: 1fr; gap: 18px; } }
 .more-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; }
@@ -569,7 +570,10 @@ footer.foot::before { content: ""; position: absolute; right: -120px; top: -160p
 .dl-band > * { z-index: 1; }
 
 /* ── Explore: the filters stay on top while the cards scroll under ── */
-.filters.stick { position: sticky; top: calc(var(--nav-h) + 10px); z-index: 20; box-shadow: 0 14px 30px -18px rgba(20, 32, 24, 0.35); }
+.filters.stick { position: sticky; top: 0; z-index: 30; box-shadow: 0 14px 30px -18px rgba(20, 32, 24, 0.35); transition: border-radius 0.2s; }
+.filters.stick.stuck { border-top-left-radius: 0; border-top-right-radius: 0; box-shadow: 0 -30px 0 0 #fff, 0 14px 30px -16px rgba(20, 32, 24, 0.4); }
+header.top { transition: background 0.25s, box-shadow 0.25s, border-color 0.25s, transform 0.25s; }
+header.top.hide { transform: translateY(-100%); box-shadow: none; }
 @media (max-width: 860px) { .filters.stick { position: static; } }
 
 /* ── Hero designs: each page has its own ─────────────────────────── */
