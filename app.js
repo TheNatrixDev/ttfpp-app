@@ -318,7 +318,7 @@
   const badges = (st, extra = "") =>
     `<div class="badges" ${extra}>
       <button class="store" data-dl="play" aria-label="Get it on Google Play"><img src="${BADGE.play}" alt="Get it on Google Play"></button>
-      ${st && st.apple_url ? `<button class="store" data-dl="apple" aria-label="Download on the App Store"><img src="${BADGE.apple}" alt="Download on the App Store"></button>` : `<button class="store soon" data-dl="apple" aria-label="Download on the App Store (coming soon)"><img src="${BADGE.apple}" alt="Download on the App Store"><span class="soon-tag">Coming soon</span></button>`}
+      ${st && st.apple_url ? `<button class="store" data-dl="apple" aria-label="Download on the App Store"><img src="${BADGE.apple}" alt="Download on the App Store"></button>` : `<button class="store" data-dl="apple" aria-label="Download on the App Store"><img src="${BADGE.apple}" alt="Download on the App Store"></button>`}
     </div>`;
   const bindBadges = (root, st) =>
     $$("[data-dl]", root).forEach(
@@ -392,7 +392,7 @@
     {
       c: "Donations",
       q: "Where does my donation go?",
-      a: "Straight to the student group's own payout account (mobile money or bank), through Paystack. The money never passes through The TTFPP App's account, and the app takes no share of it.",
+      a: "It is kept safe for the student group. When the group needs money for the project, every member approves the request, we check it with the community, and Paystack sends it to the group's own mobile money or bank account. The app takes no share of it.",
     },
     {
       c: "Donations",
@@ -410,7 +410,7 @@
       a: "Proposals come from a Level 200 group's report: the community's most pressing need, ranked with the community, and the group's costed plan for it. Proposals are for reading and don't take donations. Fundraisers are the groups' own (Level 100 or Level 200): up to GH₵10,000 for a set time, listed only after The TTFPP App checks them with the community's leaders.",
     },
     { c: "Checks", q: "What does “Stage: Planned” mean?", a: "It is where the work itself is. Planned: the group and the community have agreed on the project and costed it, and work starts once the money or materials are in. Work under way: building or setup has started. Completed: finished and handed over." },
-    { c: "Donations", q: "Can I get a refund?", a: "Donations go straight to the group, so they can't be refunded, except for duplicate or mistaken charges reported within 14 days. Email us with your payment reference." },
+    { c: "Donations", q: "Can I get a refund?", a: "Donations are kept for the group's project, so they can't be refunded, except for duplicate or mistaken charges reported within 14 days. Email us with your payment reference." },
     { c: "Donations", q: "Can I give without my name showing?", a: "Yes. Tick “Give anonymously” and the group and the public see “Anonymous”. Paystack still emails you a receipt." },
     { c: "Student app", q: "Does the student app work without internet?", a: "Surveys can be filled in without a connection. The app keeps them on the phone and sends them as soon as you're back online." },
     { c: "Student app", q: "Who can use the student app?", a: "UDS Level 100 and Level 200 students on the TTFPP. You sign in, join your group and community, and work together on surveys, analysis and reports." },
@@ -548,6 +548,10 @@
         <div class="pills center-pills" id="aboutTabs">${ABOUT_TABS().map(([k, l]) => `<button class="pill ${homeState.about === k ? "on" : ""}" data-about="${k}">${l}</button>`).join("")}</div>
         <div id="aboutBox">${aboutTab()}</div>
       </div></section>`,
+      cedi: `<section class="band cream" id="cedi"><div class="wrap">
+        <div class="head"><span class="kicker">Small gifts, together</span><h2>The power of your cedi</h2><p>No single gift builds a classroom. But a hundred small ones do. Here is what your cedis become, at the prices groups use in their budgets.</p></div>
+        <div id="cediBox">${cediView(S)}</div>
+      </div></section>`,
       projects: `<section class="band mint" id="projects"><div class="wrap">
         <div class="head" style="max-width:none"><span class="kicker">Projects</span>
           <div class="proj-head"><h2>Explore community projects</h2><div class="search big">${ic("search")}<input class="input" id="homeQ" placeholder="Search projects, communities or groups…" value="${esc(homeState.q || "")}" aria-label="Search projects"></div></div>
@@ -564,16 +568,12 @@
         </div>
         <p class="xs soft" style="margin-top:12px">Map boundaries © OpenStreetMap contributors, via geoBoundaries.</p>
       </div></section>`,
-      cedi: `<section class="band cream" id="cedi"><div class="wrap">
-        <div class="head"><span class="kicker">Small gifts, together</span><h2>The power of your cedi</h2><p>No single gift builds a classroom. But a hundred small ones do. Here is what your cedis become, at the prices groups use in their budgets.</p></div>
-        <div id="cediBox">${cediView(S)}</div>
-      </div></section>`,
       how: `<section class="band white"><div class="wrap">
         <div class="head"><span class="kicker">How it works</span><h2>From a conversation to a finished project</h2><p>Four steps, and you can watch every one of them.</p></div>
         <div class="grid g4 how">${[
           ["clipboard-list", "Listen", "Students sit with households, schools, clinics and leaders, and record what they hear in the app, even with no network."],
           ["chart-column", "Rank and plan", "Together with the community, the group ranks its problems and writes a costed plan for the one that hurts most."],
-          ["hand-heart", "Give", "You give by mobile money or card. Paystack sends it straight into the group's own account. We never hold it."],
+          ["hand-heart", "Give", "You give by mobile money or card. Your gift is kept safe for the group, and sent to it when the work needs paying for."],
           ["camera", "See it done", "The group posts updates as the work goes on, and photos when it is finished, so you see what your gift became."],
         ]
           .map(([i, t, d]) => `<div class="card step-card reveal"><div class="top"><span class="icon-box">${ic(i)}</span><h3>${t}</h3></div><p class="muted small">${d}</p></div>`)
@@ -586,8 +586,8 @@
       transparency: `<section class="band white"><div class="wrap">
         <div class="head"><span class="kicker">Transparency</span><h2>Your gift is watched over, every step</h2><p>Trust is the whole point. This is exactly what happens to the money you give.</p></div>
         <div class="trust">${[
-          ["hand-heart", "It goes straight to the group", "Paystack pays your gift directly into the student group's own account. We never touch it, and we never take a cut."],
-          ["message-square", "Their coordinator is told", "The moment a group takes money out, the community's coordinator gets a text saying how much and what it is for."],
+          ["hand-heart", "It is kept for the group", "Your gift is held safely for the student group and sent to its own account only when the group asks and we have checked the request. We never take a cut."],
+          ["message-square", "Their coordinator is told", "When money is sent to a group, the community's coordinator gets a text saying how much and what it is for."],
           ["phone", "We call the elders", "We then call the community to check that the work is real and happening, and we keep a note of every call."],
           ["camera", "The photos come home", "When the work is done, the group marks the project finished and posts the photos here for you to see."],
         ]
@@ -1193,7 +1193,7 @@
     if (!p) {
       return {
         html:
-          giveHero("Stand with a community", "Each of these was chosen by the community itself. Whatever you give goes straight to the student group's own account and pays for exactly that.") +
+          giveHero("Stand with a community", "Each of these was chosen by the community itself. Whatever you give is kept for the student group and pays for exactly that.") +
           `<section class="band mint"><div class="wrap">${
             open.length
               ? `<div class="head"><h2>Projects taking donations</h2></div><div class="grid g3">${open.map(projectCard).join("")}</div>`
@@ -1233,7 +1233,7 @@
         </div>`;
     };
     const html =
-      giveHero("Support this project", "Your gift goes straight to the student group's own account and pays for the project the community chose.", url(coverOf(p)) || IMG.hero) +
+      giveHero("Support this project", "Your gift is kept for the student group and pays for the project the community chose.", url(coverOf(p)) || IMG.hero) +
       `<section class="band mint" style="padding-top:44px"><div class="wrap cols-75">
       <form id="giveForm" class="stack" novalidate>
         <div class="card pad"><h3><span class="step-n">1</span>Support this project</h3>
@@ -1351,7 +1351,7 @@
           <img src="${ASSET}img/logo-white.png" alt="">
           <div class="xs" style="opacity:.8;font-weight:700;letter-spacing:.08em;text-transform:uppercase">${BRAND} · Donation receipt</div>
           <h1>${ok ? "Thank you for your gift!" : "We're still confirming your payment"}</h1>
-          <p>${ok ? "It has reached the group's own account." : "Paystack hasn't confirmed it yet. It shows on the project within a few minutes."}</p>
+          <p>${ok ? "It is kept safe for the group's project." : "Paystack hasn't confirmed it yet. It shows on the project within a few minutes."}</p>
         </div>
         <div class="r-amt">${ok ? `<b>${GHS(v.amount_pesewas, 2)}</b><span>${p ? `to ${esc(p.title)}` : "given"}</span>` : `<b style="color:var(--amber)">Pending</b><span>Waiting for Paystack</span>`}</div>
         <dl>
@@ -1393,11 +1393,11 @@
         </div>
       </div></section>`,
       steps: `<section class="band mint"><div class="wrap">
-        <div class="head"><span class="kicker">Step by step</span><h2>Your gift is watched over, every step</h2><p>No middleman holds your money, and nobody takes it out unseen.</p></div>
+        <div class="head"><span class="kicker">Step by step</span><h2>Your gift is watched over, every step</h2><p>Nobody takes your money out unseen.</p></div>
         <div class="trust">${[
-          ["hand-heart", "It goes straight to the group", "Paystack pays your gift directly into the student group's own account. We never touch it, and we never take a cut. Paystack's small processing fee comes out of each gift before it arrives."],
-          ["users", "The group decides together", "A group can't quietly change or close its fundraiser. More than half of its members must agree in the app first."],
-          ["message-square", "Their coordinator is told", "The moment a group takes money out, the community's coordinator gets a text saying how much and what it is for."],
+          ["hand-heart", "It is kept for the group", "Your gift is held safely for the student group. We never take a cut; Paystack's small processing fee comes out of each gift."],
+          ["users", "The group decides together", "Every member of the group must approve a request for money, and we check it with the community before Paystack sends it to the group's account."],
+          ["message-square", "Their coordinator is told", "When money is sent to a group, the community's coordinator gets a text saying how much and what it is for."],
           ["phone", "We call the elders", "We then call the community to check that the work is real and happening, and we keep a note of every call."],
           ["camera", "The photos come home", "When the work is done, the group marks the project finished and posts the photos on its page for you to see."],
           ["mail", "You can always ask", "Something doesn't look right? Write to us. We will ask the group and the community, and tell you what we find."],
@@ -1582,7 +1582,7 @@
           <span class="kicker">Why it exists</span>
           <h2 style="font-size:36px;margin-top:10px">They shared their lives with us. They deserve more than a file.</h2>
           <p style="font-size:18px;font-weight:600;line-height:1.5;margin-top:16px">Every year, communities open their homes to TTFPP students and tell them what they need. Too often, the report is handed in, the students leave, and nothing changes.</p>
-          <p class="muted" style="margin-top:12px">The TTFPP App was started by a UDS student who was tired of watching that happen. It makes the fieldwork lighter: surveys that work with no network, a group's figures in one place, and help writing the report. And it carries the work one step further. A group's costed plan becomes a page anyone can read, and its fundraisers take gifts straight into the group's own account. When money comes out, the community's coordinator is told and we call the elders to check. When the work is done, the photos come home.</p>
+          <p class="muted" style="margin-top:12px">The TTFPP App was started by a UDS student who was tired of watching that happen. It makes the fieldwork lighter: surveys that work with no network, a group's figures in one place, and help writing the report. And it carries the work one step further. A group's costed plan becomes a page anyone can read, and its fundraisers take gifts that are kept for the group. Before money is sent to it, the whole group approves, the community's coordinator is told and we call the elders to check. When the work is done, the photos come home.</p>
         </div>
       </div></section>`,
       who: `<section class="band mint"><div class="wrap">

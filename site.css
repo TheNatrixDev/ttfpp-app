@@ -445,6 +445,7 @@ footer.foot::before { content: ""; position: absolute; right: -120px; top: -160p
 .about-text h3 { font-size: 28px; font-weight: 800; }
 .about-text p { color: var(--muted); font-size: 17px; line-height: 1.7; }
 .home-hero .hero-copy { max-width: 700px; }
+.hero.home-hero { min-height: 100vh; min-height: 100svh; }
 
 /* ── Home: projects heading with the search beside it ─────────────── */
 .proj-head { display: grid; grid-template-columns: auto minmax(280px, 520px); justify-content: space-between; align-items: center; gap: 40px; margin-top: 10px; }
@@ -646,8 +647,8 @@ footer.foot::before { content: ""; position: absolute; right: -120px; top: -160p
 /* Community panel: the problem and the solution, each in its own box */
 .comm-proj { border-top: 0; padding-top: 6px; }
 .cp-box { border-radius: 16px; padding: 16px 18px; margin-top: 12px; }
-.cp-box.prob { background: #fdf1ef; border-left: 4px solid var(--red); }
-.cp-box.sol { background: #eef7f0; border-left: 4px solid var(--green); }
+.cp-box.prob { background: #fdf1ef; }
+.cp-box.sol { background: #eef7f0; }
 .cp-box .lbl { margin-top: 0 !important; }
 .cp-box p { margin-top: 6px; }
 .comm-proj .btn.primary { color: #fff; }
