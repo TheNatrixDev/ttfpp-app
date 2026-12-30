@@ -193,7 +193,7 @@
     ["download", "Download"],
   ];
   const TITLES = { "": "Home", projects: "Projects", project: "Project", give: "Donate", receipt: "Receipt", transparency: "Transparency", stories: "Field stories", about: "About", involved: "Get involved", download: "Download", faq: "FAQ" };
-  const setSolid = () => $("#top").classList.toggle("solid", window.scrollY > 30 || $("#drawer").classList.contains("open"));
+  const setSolid = () => $("#top").classList.toggle("solid", window.scrollY > 30 || $("#drawer").classList.contains("open") || !!$(".hero.hv-split"));
   const shell = () => {
     $("#nav").innerHTML = NAV.map(([r, l]) => `<a href="#/${r}" data-r="${r}">${l}</a>`).join("");
     $("#drawer").innerHTML = [["", "Home"], ...NAV, ["transparency", "Transparency"], ["stories", "Field stories"], ["faq", "FAQ & contact"]].map(([r, l]) => `<a href="#/${r}" data-r="${r}">${l}</a>`).join("");
@@ -201,7 +201,7 @@
     $("#footExplore").innerHTML = links([
       ["#/projects", "Community projects"],
       ["#/map", "Communities map"],
-      ["#/transparency", "Spending record"],
+      ["#/transparency", "Where your gift goes"],
       ["#/stories", "Field stories"],
     ]);
     $("#footOrg").innerHTML = links([
@@ -403,7 +403,7 @@
     {
       c: "Checks",
       q: "Who decides which projects are listed?",
-      a: "Fundraisers come only from a Level 200 group's report: the community's most pressing need, ranked with the community, and the group's costed proposal for it. The proposal's budget is the fundraiser's target. Other community projects are listed after The TTFPP App checks them with the community's leaders.",
+      a: "Proposals come from a Level 200 group's report: the community's most pressing need, ranked with the community, and the group's costed plan for it. Proposals are for reading and don't take donations. Fundraisers are the groups' own (Level 100 or Level 200): up to GH₵10,000 for a set time, listed only after The TTFPP App checks them with the community's leaders.",
     },
     { c: "Checks", q: "What does “Stage: Planned” mean?", a: "It is where the work itself is. Planned: the group and the community have agreed on the project and costed it, and work starts once the money or materials are in. Work under way: building or setup has started. Completed: finished and handed over." },
     { c: "Donations", q: "Can I get a refund?", a: "Donations go straight to the group, so they can't be refunded, except for duplicate or mistaken charges reported within 14 days. Email us with your payment reference." },
@@ -488,23 +488,17 @@
     if (!c)
       return `<span class="kicker">${ic("map-pin", "sm")} Tap a pin</span>
         <h3 style="margin-top:12px">${list.length ? `${plural(list.length, "community", "communities")} with projects` : "No communities on the map yet"}</h3>
-        <p class="muted" style="margin-top:8px">Each pin is a community where a TTFPP group lived and worked. Tap one to see the problem the community ranked first, the group's proposal for it, and what has happened since.</p>
+        <p class="muted" style="margin-top:8px">Each pin is a community where a TTFPP group lived and worked. Tap one to read the problem its people ranked first, and the plan the students wrote with them to solve it.</p>
         <div class="comm-list">${list.map((x) => `<button class="pill" data-comm="${esc(x.key)}">${esc(x.name)}</button>`).join("")}</div>`;
     return `<div class="row between"><span class="kicker">${ic("map-pin", "sm")} ${esc(c.region ? c.region + " Region" : "Community")}</span><button class="btn ghost sm" data-comm="">${ic("x", "sm")} All communities</button></div>
       <h3 style="margin-top:10px">${esc(c.name)}</h3>
-      <div class="grid g3" style="gap:10px;margin-top:14px">
-        <div class="mini"><b>${num(c.projects.length)}</b><span>${c.projects.length === 1 ? "project" : "projects"}</span></div>
-        <div class="mini"><b>${GHSc(c.given)}</b><span>given</span></div>
-        <div class="mini"><b>${GHSc(c.spent)}</b><span>spent</span></div>
-      </div>
       ${c.projects
-        .slice(0, 3)
+        .slice(0, 2)
         .map(
           (p) => `<div class="comm-proj">
-          <div class="lbl p">${ic("triangle-alert", "sm")} The problem</div><p>${esc(excerpt(p.description || p.summary || "The need the community ranked highest.", 180))}</p>
-          <div class="lbl s">${ic("file-text", "sm")} The proposal</div><p><b style="color:var(--ink)">${esc(p.title)}</b>${p.goal_pesewas ? ` · costed at ${GHS(p.goal_pesewas)}` : ""} · ${esc(who(p))}</p>
-          <div class="lbl i">${ic("sprout", "sm")} The impact so far</div><p>${esc(STAGE[p.stage] || "Planned")}${p.goal_pesewas ? ` · ${pct(p)}% funded (${GHS(p.raised_pesewas)})` : ""}${p.spent_pesewas ? ` · ${GHS(p.spent_pesewas)} spent and recorded` : ""}</p>
-          <a class="btn ghost sm" href="#/project/${p.id}">See the project ${ic("arrow-right", "sm")}</a>
+          <div class="lbl p">${ic("triangle-alert", "sm")} The problem</div><p>${esc(excerpt(p.description || p.summary || "The need the community ranked highest.", 220))}</p>
+          <div class="lbl s">${ic("lightbulb", "sm")} The proposed solution</div><p><b style="color:var(--ink)">${esc(p.title)}</b>${p.summary && p.description ? `. ${esc(excerpt(p.summary, 160))}` : ""}</p>
+          <a class="btn outline" href="#/project/${p.id}${p.proposal ? "/proposal" : ""}">${p.proposal ? "Read the proposal" : "See the project"} ${ic("arrow-right", "sm")}</a>
         </div>`,
         )
         .join("")}`;
@@ -514,9 +508,9 @@
     const a = CMS.home_about || {};
     const t = (k, d) => ({ title: (a[k] && a[k].title) || d.title, text: (a[k] && a[k].text) || d.text, image: imgSrc(a[k] && a[k].image, d.image) });
     return [
-      ["what", "What is TTFPP?", t("what", { title: "A field programme in the heart of the community", text: "The Third Trimester Field Practical Programme (TTFPP) is the University for Development Studies' field programme. In the third trimester, Level 100 and Level 200 students live in a host community, survey its households, schools, health facilities and leaders, and write reports on what they find.\n\nLevel 100 groups profile the community. Level 200 groups see what has changed, rank its problems with its people and write a costed proposal for the most pressing one.", image: IMG.community })],
-      ["problem", "The problem", t("problem", { title: "Documented, but not done", text: "Every year, students document what their communities need in careful, detailed reports. But documentation is not implementation. The report is handed in and marked, and the need stays where it was.\n\nThe people who could help rarely see these findings, and communities rarely see anything change after the students leave.", image: IMG.water })],
-      ["solution", "The solution", t("solution", { title: "From the report to a project anyone can back", text: `The TTFPP App helps students do the fieldwork: surveys that work offline, the group's figures in one place, and help writing the report. ${BRAND} then turns a Level 200 group's costed proposal into a public project.\n\nAnyone can follow it, give to it by mobile money or card, and see every cedi the group spends, with photos and receipts.`, image: IMG.learn })],
+      ["what", "What is TTFPP?", t("what", { title: "Students who move in, listen and stay with the problem", text: "Every third trimester, students of the University for Development Studies leave the lecture halls and move into a community. They sleep in its homes, sit with its chiefs and elders, walk to its schools and clinics, and knock on door after door to hear how people really live.\n\nIn their first year they write down the community's story. In their second they come back, see what has changed, sit with the people to rank what hurts most, and write a costed plan to fix it.", image: IMG.community })],
+      ["problem", "The problem", t("problem", { title: "Written down, handed in, and forgotten", text: "Year after year, students record the same things: the borehole that broke, the classroom without a roof, the long walk to the nearest clinic. The report is marked and filed away. The students go home.\n\nAnd the community is left exactly where it was, having told its story once more to people who could not stay.", image: IMG.water })],
+      ["solution", "The solution", t("solution", { title: "This time, the plan does not end on paper", text: `The TTFPP App helps students gather the facts, even where there is no network. ${BRAND} then puts their costed plans where everyone can see them, so the people who care can finally act.\n\nGroups raise money for the work by mobile money or card, straight into their own account. When they take money out, their community coordinator is told and we call the elders to check. When the work is finished, the photos come home here.`, image: IMG.learn })],
     ];
   };
 
@@ -524,7 +518,6 @@
     const S = await site();
     const T = S.totals;
     const st = S.settings || {};
-    const featured = S.projects.find((p) => p.featured && coverOf(p) && p.fundraiser) || S.projects.find((p) => coverOf(p) && p.fundraiser) || S.projects[0];
     const cats = ["all", ...new Set(S.projects.map((p) => p.category))].slice(0, 7);
     const shown = () => {
       const q = (homeState.q || "").trim().toLowerCase();
@@ -532,99 +525,84 @@
     };
     const trackHtml = () => shown().map(projectCard).join("") || `<div class="card empty" style="grid-column:1/-1">${homeState.q ? "No projects match that search." : "No projects are listed yet."}</div>`;
     const comms = communities(S);
-    const spent = T.spent_pesewas, held = Math.max(0, T.raised_pesewas - spent);
-    const share = T.raised_pesewas ? Math.round((spent / T.raised_pesewas) * 100) : 0;
     const h = heroOf("home", {
       kicker: "",
-      title: "Turn TTFPP fieldwork into *projects communities can see*",
-      text: "Every year, UDS students live in communities across Ghana and study what they need most. Here, a group's findings become a community project anyone can follow and support, and every cedi spent is shown in public.",
+      title: "They told us what they need. *Now let's answer.*",
+      text: "Every year, UDS students live in communities across Ghana and listen to what hurts most: the dry borehole, the roofless classroom, the long walk to care. Here, what they heard becomes a project you can follow, back and see finished.",
       image: IMG.hero,
     });
     const aboutTab = () => {
       const tabs = ABOUT_TABS();
       const [, , a] = tabs.find(([k]) => k === homeState.about) || tabs[0];
-      return `<div class="card about-box fade"><div class="ph"><img src="${esc(a.image)}" alt="" loading="lazy"></div><div class="txt"><h3>${esc(a.title)}</h3>${paras(a.text)}<a class="btn primary" style="align-self:flex-start;margin-top:6px" href="#/projects">See the projects ${ic("arrow-right")}</a></div></div>`;
+      return `<div class="about-text fade"><h3>${esc(a.title)}</h3>${paras(a.text)}</div>`;
     };
     const parts = {
       about: `<section class="band white" id="about"><div class="wrap">
-        <div class="head"><span class="kicker">Why this exists</span><h2>${esc((CMS.home_about || {}).heading || "From fieldwork to community action")}</h2></div>
-        <div class="pills" id="aboutTabs" style="margin-bottom:22px">${ABOUT_TABS().map(([k, l]) => `<button class="pill ${homeState.about === k ? "on" : ""}" data-about="${k}">${l}</button>`).join("")}</div>
+        <div class="head center"><span class="kicker">Why this exists</span><h2>${esc((CMS.home_about || {}).heading || "From fieldwork to community action")}</h2></div>
+        <div class="pills center-pills" id="aboutTabs">${ABOUT_TABS().map(([k, l]) => `<button class="pill ${homeState.about === k ? "on" : ""}" data-about="${k}">${l}</button>`).join("")}</div>
         <div id="aboutBox">${aboutTab()}</div>
       </div></section>`,
       projects: `<section class="band mint" id="projects"><div class="wrap">
-        <div class="split-head"><div class="head"><span class="kicker">Projects</span><h2>Explore community projects</h2><p>Chosen by student groups with the communities they live in. Tap a card to read it.</p></div>
-          <a class="btn outline" id="homeAll" href="#/projects">Browse all ${plural(T.projects, "project")} ${ic("arrow-right")}</a></div>
-        <div class="search big" style="margin-bottom:16px">${ic("search")}<input class="input" id="homeQ" placeholder="Search projects, communities or groups…" value="${esc(homeState.q || "")}" aria-label="Search projects"></div>
+        <div class="proj-head"><div class="head"><span class="kicker">Projects</span><h2>Explore community projects</h2><p>Each one began with a community saying, "this is what we need most." Tap a card to meet it.</p></div>
+          <div class="search big">${ic("search")}<input class="input" id="homeQ" placeholder="Search projects, communities or groups…" value="${esc(homeState.q || "")}" aria-label="Search projects"></div></div>
         <div class="pills" id="homeCats" style="margin-bottom:20px">${cats.map((c) => `<button class="pill ${homeState.cat === c ? "on" : ""}" data-cat="${c}">${c === "all" ? "All" : esc(cat(c).label)}</button>`).join("")}</div>
         <div class="carousel"><button class="arrow prev" id="cPrev" aria-label="Previous projects">‹</button><div class="track" id="homeTrack">${trackHtml()}</div><button class="arrow next" id="cNext" aria-label="More projects">›</button></div>
+        <p class="center" style="margin-top:14px"><a class="more-link" id="homeAll" href="#/projects">Browse all ${plural(T.projects, "project")} ${ic("arrow-right", "sm")}</a></p>
       </div></section>`,
       map: `<section class="band white" id="map"><div class="wrap">
-        <div class="head"><span class="kicker">Communities</span><h2>Where the groups work</h2><p>Every community with a project, on the map. Tap one to see what its group found and what it has done there.</p></div>
-        <div class="map-grid">
-          <div class="card map-box" id="mapBox">${mapSvg(comms)}</div>
-          <div class="card pad comm-panel" id="commPanel">${commPanel(comms)}</div>
+        <div class="head"><span class="kicker">Communities</span><h2>Where the groups live and work</h2><p>Every pin is a community that opened its doors to our students. Tap one to hear what it told them, and what they plan to do about it.</p></div>
+        <div class="card map-card">
+          <div class="map-box" id="mapBox">${mapSvg(comms)}</div>
+          <div class="comm-panel" id="commPanel">${commPanel(comms)}</div>
         </div>
         <p class="xs soft" style="margin-top:12px">Map boundaries © OpenStreetMap contributors, via geoBoundaries.</p>
       </div></section>`,
       cedi: `<section class="band cream" id="cedi"><div class="wrap">
-        <div class="head"><span class="kicker">Small gifts, together</span><h2>The power of your cedi</h2><p>Most projects are paid for by many small gifts. Here is what they add up to, at the prices groups use in their budgets.</p></div>
+        <div class="head"><span class="kicker">Small gifts, together</span><h2>The power of your cedi</h2><p>No single gift builds a classroom. But a hundred small ones do. Here is what your cedis become, at the prices groups use in their budgets.</p></div>
         <div id="cediBox">${cediView(S)}</div>
       </div></section>`,
       how: `<section class="band white"><div class="wrap">
-        <div class="head"><span class="kicker">How it works</span><h2>From a survey to a finished project</h2><p>Four steps, each one visible.</p></div>
+        <div class="head"><span class="kicker">How it works</span><h2>From a conversation to a finished project</h2><p>Four steps, and you can watch every one of them.</p></div>
         <div class="grid g4 how">${[
-          ["clipboard-list", "Survey", "Students collect their community's data in the app, even without a connection.", "var(--sky)", "sky"],
-          ["chart-column", "Rank and propose", "The Level 200 report ranks the community's problems and costs a proposal for the top one.", "var(--clay)", "clay"],
-          ["hand-heart", "Fund", "Anyone can give by mobile money or card. Paystack pays the money straight into the group's account.", "var(--gold)", "amber"],
-          ["receipt", "Show the spending", "The group records what it spends, with photos and receipts, and posts updates as work goes on.", "var(--green)", ""],
+          ["clipboard-list", "Listen", "Students sit with households, schools, clinics and leaders, and record what they hear in the app, even with no network."],
+          ["chart-column", "Rank and plan", "Together with the community, the group ranks its problems and writes a costed plan for the one that hurts most."],
+          ["hand-heart", "Give", "You give by mobile money or card. Paystack sends it straight into the group's own account. We never hold it."],
+          ["camera", "See it done", "The group posts updates as the work goes on, and photos when it is finished, so you see what your gift became."],
         ]
-          .map(([i, t, d, c, tone]) => `<div class="card reveal" style="--hc:${c}"><span class="icon-box ${tone}">${ic(i)}</span><h3>${t}</h3><p class="muted small" style="margin-top:8px">${d}</p></div>`)
+          .map(([i, t, d]) => `<div class="card step-card reveal"><div class="top"><span class="icon-box">${ic(i)}</span><h3>${t}</h3></div><p class="muted small">${d}</p></div>`)
           .join("")}</div>
       </div></section>`,
       stories: `<section class="band tint"><div class="wrap">
-        <div class="split-head"><div class="head"><span class="kicker">From the field</span><h2>Field stories and updates</h2><p>Straight from the groups doing the work.</p></div><a class="btn outline" href="#/stories">All stories ${ic("arrow-right")}</a></div>
+        <div class="split-head"><div class="head"><span class="kicker">From the field</span><h2>Field stories and updates</h2><p>In the groups' own words, from the communities they serve.</p></div><a class="btn outline" href="#/stories">All stories ${ic("arrow-right")}</a></div>
         <div class="grid g3">${S.updates.slice(0, 3).map(storyCard(S)).join("") || `<div class="card empty" style="grid-column:1/-1">No updates yet.</div>`}</div>
       </div></section>`,
       transparency: `<section class="band white"><div class="wrap">
-        <div class="head"><span class="kicker">Transparency</span><h2>Follow every cedi</h2><p>Gifts are counted when Paystack confirms them. Spending is recorded by the groups, with photos and receipts.</p></div>
-        <div class="cols-75">
-          <div class="card pad"><div class="row" style="gap:26px;flex-wrap:wrap">
-            ${donut([
-              [spent, "var(--green)"],
-              [held, "var(--gold)"],
-            ], `${share}%`, "spent")}
-            <ul class="legend">
-              <li><i style="background:var(--green)"></i><span><b>${GHS(spent)}</b> spent and recorded</span></li>
-              <li><i style="background:var(--gold)"></i><span><b>${GHS(held)}</b> with the groups, not yet spent</span></li>
-              <li><i style="background:#e7ece8"></i><span>${plural(T.donations, "donation")} in total</span></li>
-            </ul></div>
-            <a class="btn primary" style="margin-top:18px" href="#/transparency">Open the spending record ${ic("arrow-right", "sm")}</a>
-          </div>
-          <div class="card pad">
-            <div class="row between"><h3>Latest spending</h3><a class="small" href="#/transparency/ledger">See all</a></div>
-            <div class="table-wrap" style="margin-top:10px"><table class="t"><tbody>
-              ${S.ledger.slice(0, 5).map((r) => `<tr><td class="xs soft" style="white-space:nowrap">${day(r.date)}</td><td><b class="small">${esc(r.purpose)}</b><div class="xs soft">${esc(r.community)}</div></td><td class="num"><b>${GHS(r.amount_pesewas)}</b></td></tr>`).join("") || `<tr><td class="muted">Nothing spent yet.</td></tr>`}
-            </tbody></table></div>
-          </div>
-        </div>
+        <div class="head"><span class="kicker">Transparency</span><h2>Your gift is watched over, every step</h2><p>Trust is the whole point. This is exactly what happens to the money you give.</p></div>
+        <div class="trust">${[
+          ["hand-heart", "It goes straight to the group", "Paystack pays your gift directly into the student group's own account. We never touch it, and we never take a cut."],
+          ["message-square", "Their coordinator is told", "The moment a group takes money out, the community's coordinator gets a text saying how much and what it is for."],
+          ["phone", "We call the elders", "We then call the community to check that the work is real and happening, and we keep a note of every call."],
+          ["camera", "The photos come home", "When the work is done, the group marks the project finished and posts the photos here for you to see."],
+        ]
+          .map(([i, t, d], n) => `<div class="trust-step reveal"><span class="trust-n">${n + 1}</span><div><h3>${ic(i, "sm")} ${t}</h3><p class="muted">${d}</p></div></div>`)
+          .join("")}</div>
       </div></section>`,
       help: `<section class="band tight white"><div class="wrap">
         <div class="help-band">
-          <span class="icon-box amber" style="width:58px;height:58px">${ic("package", "lg")}</span>
-          <div><h3 style="font-size:24px">Help in other ways</h3><p class="muted" style="margin-top:6px">Give materials a project needs, or partner with us as an organisation or business.</p></div>
-          <a class="btn primary lg" href="#/involved">Get involved ${ic("arrow-right", "sm")}</a>
+          <div><span class="kicker">Not only money</span><h2>Help in other ways</h2><p>A bag of cement, a truck for a day, an afternoon of a builder's time, or a partnership with your organisation. Every kind of help brings a community closer.</p></div>
+          <div class="row flexwrap" style="gap:12px"><a class="btn primary lg" href="#/involved">Get involved ${ic("arrow-right", "sm")}</a><a class="btn outline lg" href="#/faq">Talk to us</a></div>
         </div>
       </div></section>`,
       download: `<section class="band tight white" id="get"><div class="wrap">
         <div class="green-panel dl-band">
           <div>
-            <span class="tag glass">For UDS students on the TTFPP</span>
+            <span class="tag glass">For UDS students</span>
             <h2 style="margin-top:16px">Get The TTFPP App</h2>
-            <p style="color:rgba(255,255,255,.82);margin-top:12px;max-width:520px;font-size:16.5px">Fill your surveys offline, follow your group's progress, see your community's figures and build your report, all in one app.</p>
+            <p style="color:rgba(255,255,255,.85);margin-top:12px;max-width:520px;font-size:16.5px">Your surveys, even with no network. Your group, your community's figures and your report, together in your pocket. Less paperwork, more time with the people you came to serve.</p>
             <div style="margin-top:24px">${badges(st)}</div>
             <a class="btn line-white" style="margin-top:16px" href="#/download">How it works for students ${ic("arrow-right", "sm")}</a>
           </div>
-          <div class="phones hide-sm">${phone("home")}${phone("impact")}</div>
+          <div class="dl-phone hide-sm">${phone("home")}</div>
         </div>
       </div></section>`,
       faq: `<section class="band cream"><div class="wrap" style="max-width:900px">
@@ -635,14 +613,8 @@
     };
     const html =
       heroHtml(h, {
-        cls: "tall",
-        actions: `<a class="btn gold lg" href="#/projects">Explore community projects ${ic("arrow-right")}</a><a class="btn line-white lg" href="#/transparency">See the spending record</a>`,
-        stats: `<div>${count(T.projects)}<span>projects listed</span></div><div>${count(T.communities)}<span>${T.communities === 1 ? "community" : "communities"}</span></div><div>${count(T.raised_pesewas, "ghsc")}<span>given so far</span></div>`,
-        side: featured
-          ? `<a href="#/project/${featured.id}" class="card" style="display:block;overflow:hidden;border-radius:22px;max-width:420px;margin-left:auto;color:inherit;text-decoration:none;transform:rotate(1.5deg)">${photo(coverOf(featured), featured.category, "", "")}
-             <div style="padding:16px 18px"><span class="xs soft">Featured · ${esc(featured.community || "")}</span><div style="font-weight:800;margin-top:2px;color:var(--ink)">${esc(featured.title)}</div>
-             ${featured.goal_pesewas ? `<div class="progress" style="margin-top:10px"><i style="width:${pct(featured)}%"></i></div><div class="money-row" style="margin-top:6px"><span><b>${GHS(featured.raised_pesewas)}</b> raised of ${GHS(featured.goal_pesewas)}</span><span>${pct(featured)}%</span></div>` : ""}</div></a>`
-          : "",
+        cls: "tall home-hero",
+        actions: `<a class="btn white lg" href="#/projects">Explore community projects ${ic("arrow-right")}</a><a class="btn line-white lg" href="#/involved">Get involved</a>`,
       }) + arrange("home", parts);
     return {
       html,
@@ -742,7 +714,6 @@
   const PER = 9;
   async function projects(arg) {
     const S = await site();
-    const T = S.totals;
     const params = new URLSearchParams(arg || "");
     if (params.has("community")) {
       dir.community = params.get("community");
@@ -797,10 +768,10 @@
             : ""
         }`;
     };
-    const h = heroOf("projects", { kicker: "Community projects", title: "Explore community projects", text: "Projects chosen by UDS student groups with the communities they live in during the TTFPP. Read each one, follow its updates and give to the ones taking donations.", image: IMG.community });
+    const h = heroOf("projects", { kicker: "Community projects", title: "Explore community projects", text: "Every project here began with a community saying, \"this is what we need most.\" Read their stories, follow the work, and stand with the ones raising money now.", image: IMG.community });
     const parts = {
       grid: `<section class="band mint" style="padding-top:40px"><div class="wrap">
-        <div class="card filters">
+        <div class="card filters stick">
           <div style="display:grid;grid-template-columns:2fr 1.2fr 1fr;gap:12px" class="filter-row">
             <div class="search">${ic("search")}<input class="input" id="dq" placeholder="Search by project, community or group…" value="${esc(dir.q)}" aria-label="Search projects"></div>
             <select class="select input" id="dc" aria-label="Community"><option value="">All communities</option>${commNames.map((c) => `<option ${dir.community === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
@@ -835,7 +806,6 @@
     const html =
       heroHtml(h, {
         cls: "short",
-        stats: `<div>${count(T.accepting)}<span>taking donations now</span></div><div>${count(T.completed)}<span>completed</span></div><div>${count(T.raised_pesewas, "ghsc")}<span>given so far</span></div><div>${count(T.communities)}<span>${T.communities === 1 ? "community" : "communities"}</span></div>`,
       }) + arrange("projects", parts);
     return {
       html,
@@ -886,30 +856,84 @@
       })
       .join("")}</tbody></table></div>`;
   };
+  // The full budget, on its own page, with the budget and the proposal to download.
+  const proposalPrint = (p) => {
+    const pl = p.plan || {};
+    const b = p.budget || {};
+    const w = window.open("", "_blank");
+    if (!w) return toast("Allow pop-ups to download the proposal.");
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(p.title)} · Proposal</title><style>
+      body{font-family:Inter,system-ui,sans-serif;color:#142018;margin:36px;font-size:13px;line-height:1.55}h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px;color:#1b6b2e}
+      .m{color:#55635a}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cfdcd2;padding:6px 8px;text-align:left;vertical-align:top}th{background:#eef6f0}td.n,th.n{text-align:right}
+    </style></head><body>
+      <h1>${esc(p.title)}</h1><div class="m">${esc([p.community, p.group_number ? `Group ${p.group_number}` : "", p.level].filter(Boolean).join(" · "))} · Costed at ${GHS(p.goal_pesewas || 0, 2)}</div>
+      ${pl.goal || p.summary ? `<h2>Goal</h2><p>${esc(pl.goal || p.summary)}</p>` : ""}
+      ${(pl.objectives || []).length ? `<h2>Objectives</h2><ol>${pl.objectives.map((o) => `<li>${esc(o)}</li>`).join("")}</ol>` : ""}
+      ${p.description ? `<h2>The need</h2><p style="white-space:pre-line">${esc(p.description)}</p>` : ""}
+      ${(pl.activities || []).length ? `<h2>Activity plan</h2><table><tr><th>Activity</th><th>Time frame</th><th>Outputs</th><th>Responsibility</th></tr>${pl.activities.map((a) => `<tr><td>${esc(a.activity)}</td><td>${esc(a.timeFrame)}</td><td>${esc(a.outputs)}</td><td>${esc(a.responsibility)}</td></tr>`).join("")}</table>` : ""}
+      ${(b.rows || []).length ? `<h2>Budget</h2><table><tr>${(b.head || []).map((x, i) => `<th class="${i >= b.head.length - 2 ? "n" : ""}">${esc(x)}</th>`).join("")}</tr>${b.rows.map((r) => `<tr>${r.map((c, j) => `<td class="${j >= r.length - 2 ? "n" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</table>` : ""}
+      <p class="m" style="margin-top:24px">From ${esc(BRAND)} · ${esc(ROOT)}</p>
+      <script>setTimeout(function(){window.print()},300)<\/script></body></html>`);
+    w.document.close();
+  };
+  const budgetCsv = (p) => {
+    const b = p.budget || {};
+    const q = (x) => `"${String(x ?? "").replace(/"/g, '""')}"`;
+    const lines = [(b.head || []).map(q).join(","), ...(b.rows || []).map((r) => r.map(q).join(","))];
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" }));
+    a.download = `budget-${p.title.replace(/[^A-Za-z0-9]+/g, "-").slice(0, 40).toLowerCase()}.csv`;
+    a.click();
+    toast("Budget downloaded.");
+  };
+  const budgetPage = (p) => {
+    const has = p.budget && (p.budget.rows || []).length;
+    const html = `<section class="hero short hv-center"><div class="bg"><img src="${esc(p.cover_path ? url(p.cover_path) : IMG.community)}" alt=""></div><div class="wrap"><div class="hero-copy fade">
+        <span class="kicker">The full budget</span><h1 style="font-size:42px;margin-top:14px">${esc(p.title)}</h1>
+        <p class="lead">${esc([p.community, p.group_number ? `Group ${p.group_number}` : ""].filter(Boolean).join(" · "))} · ${GHS((p.budget && p.budget.total_pesewas) || p.goal_pesewas || 0, 2)} in total</p>
+        <div class="hero-actions"><a class="btn line-white lg" href="#/project/${p.id}">${ic("arrow-left", "sm")} Back to the project</a></div></div></div></section>
+      <section class="band white"><div class="wrap">
+        <div class="dl-row">
+          <button class="btn primary lg" data-bcsv ${has ? "" : "disabled"}>${ic("download")} Download the budget</button>
+          <button class="btn outline lg" data-pprint>${ic("file-text")} Download the proposal</button>
+        </div>
+        <p class="xs soft" style="margin:10px 0 22px">The proposal opens ready to print or save as a PDF. The group's full report is their academic work and stays private.</p>
+        ${has ? `<div class="card">${budgetTable(p.budget)}</div><p class="muted small" style="margin-top:12px">From ${p.group_number ? `Group ${esc(p.group_number)}'s` : "the group's"} proposal. Amounts in GHS, at standard material prices.</p>` : `<div class="card empty">The itemised budget appears here once the group updates its proposal in the app.</div>`}
+      </div></section>`;
+    return {
+      html,
+      mount(root) {
+        $$("[data-bcsv]", root).forEach((b) => (b.onclick = () => budgetCsv(p)));
+        $$("[data-pprint]", root).forEach((b) => (b.onclick = () => proposalPrint(p)));
+      },
+    };
+  };
   async function projectPage(arg) {
     const [id, sub] = String(arg || "").split("/");
     const [p, S] = await Promise.all([project(id), site().catch(() => null)]);
     if (!p) return { html: errorView("This project isn't available. It may have been taken down.") };
+    if (sub === "budget") return budgetPage(p);
     const c = cat(p.category);
     const pics = [p.cover_path, ...(p.media || []).filter((m) => m.kind === "image").map((m) => m.path)].filter(Boolean);
     const vids = (p.media || []).filter((m) => m.kind === "video");
     const left = p.goal_pesewas ? Math.max(0, p.goal_pesewas - p.raised_pesewas) : 0;
-    const spent = (p.uses || []).reduce((a, u) => a + u.amount_pesewas, 0);
     const link = GIVE + "?p=" + p.id;
     const sp = S ? S.projects.find((x) => x.id === p.id) : null;
     const region = sp && sp.region;
-    const steps = [
-      ["Proposal written", p.from_report ? `In Group ${p.group_number || ""}'s Level 200 report` : "By the student group", "done"],
-      ["Listed", p.listed_at ? day(p.listed_at) : "Checked and published", "done"],
-      p.goal_pesewas
-        ? ["Fundraising", `${pct(p)}% · ${GHS(p.raised_pesewas)} given`, p.raised_pesewas >= p.goal_pesewas ? "done" : "now"]
-        : ["Planning", "With the community", p.stage === "planned" ? "now" : "done"],
-      ["Work under way", spent ? `${GHS(spent)} spent so far` : "Materials and labour", p.stage === "ongoing" ? "now" : p.stage === "completed" ? "done" : "todo"],
-      ["Completed", "Handed over to the community", p.stage === "completed" ? "done" : "todo"],
-    ];
+    const acts = (p.plan && p.plan.activities) || [];
     const ended = p.ends_on && new Date(p.ends_on + "T23:59:59Z") < new Date();
     const why = !p.goal_pesewas || p.proposal ? "" : p.accepting ? "" : !p.fundraising_open ? "Donations are paused right now." : p.fundraising !== "active" || ended ? `This fundraiser has closed${p.ends_on ? ` (it ran until ${day(p.ends_on)})` : ""}.` : !p.has_payout ? "Donations open as soon as the group adds its payout account." : "";
     const team = p.team || [];
+    const levelTxt = p.level ? `${p.level} student` : "Student";
+    const slides = [
+      {
+        img: pics[0] ? url(pics[0]) : IMG.community,
+        kicker: "The team",
+        title: team.length ? `${plural(team.length, "student")}, one community` : "The student group",
+        text: `Students of the University for Development Studies${p.campus ? `, ${p.campus} campus` : ""}. They lived in ${p.community || "the community"} during the TTFPP, listened to its people, ranked its problems with them${p.from_report ? " and wrote the costed proposal this project comes from" : " and agreed this project with its leaders"}. ${p.community || "The community"}${region ? `, in the ${region} Region,` : ""} opened its homes to them.`,
+      },
+      ...team.slice(0, 30).map((m) => ({ img: m.photo, initials: initials(m.name), kicker: levelTxt + (p.group_number ? ` · Group ${p.group_number}` : ""), title: m.name, text: `One of the students who lived in ${p.community || "the community"}, gathered its story door to door, and is seeing this project through.` })),
+    ];
     const parts = budgetParts(p.budget || {});
     const peak = Math.max(1, ...parts.map((x) => x.amount));
     const html = `
@@ -947,9 +971,8 @@
                  <div class="small muted">given of a ${GHS(p.goal_pesewas)} goal</div>
                  <div style="font-size:24px;font-weight:800;margin:14px 0 8px">${pct(p)}% funded</div>
                  <div class="progress"><i style="width:${pct(p)}%"></i></div>
-                 <div class="grid g3" style="gap:8px;margin-top:16px;text-align:left">
+                 <div class="grid g2" style="gap:8px;margin-top:16px;text-align:left">
                    <div><b style="font-size:18px">${num(p.donor_count)}</b><div class="xs soft">${p.donor_count === 1 ? "donation" : "donations"}</div></div>
-                   <div><b style="font-size:18px">${GHSc(spent)}</b><div class="xs soft">spent</div></div>
                    <div><b style="font-size:18px">${GHSc(left)}</b><div class="xs soft">still needed</div></div>
                  </div>
                  ${p.ends_on ? `<div class="small" style="margin-top:12px;display:flex;gap:6px;align-items:center">${ic("clock", "sm")}<span>${p.accepting ? `Open until ${day(p.ends_on)}` : `Ran until ${day(p.ends_on)}`}</span></div>` : ""}`
@@ -967,54 +990,45 @@
 
     <section class="band mint"><div class="wrap">
       <div class="head"><span class="kicker">The people behind the project</span><h2>${p.group_number ? `Group ${esc(p.group_number)}${p.campus ? `, ${esc(p.campus)} campus` : ""}` : "The student group"}</h2></div>
-      <div class="cols-55" style="align-items:start">
-        <div class="card pad">
-          <span class="icon-box">${ic("users")}</span>
-          <h3 style="margin-top:12px">The team</h3>
-          <p class="muted" style="margin-top:8px">${team.length ? `${plural(team.length, "student")}` : "A group of students"} from the University for Development Studies${p.campus ? ` (${esc(p.campus)} campus)` : ""}${p.level ? `, ${esc(p.level)}` : ""}. They lived in ${esc(p.community || "the community")} during the TTFPP, surveyed it, ranked its problems with its people${p.from_report ? " and wrote the costed proposal this project comes from" : " and listed this project with its leaders"}.</p>
-          ${team.length ? `<div class="people">${team.slice(0, 18).map((m) => `<div class="person"><div class="av">${m.photo ? `<img src="${esc(m.photo)}" alt="" loading="lazy">` : esc(initials(m.name))}</div><b>${esc(m.name)}</b></div>`).join("")}</div>` : ""}
-        </div>
-        <div class="card pad">
-          <span class="icon-box clay">${ic("map-pin")}</span>
-          <h3 style="margin-top:12px">The community: ${esc(p.community || "")}</h3>
-          <p class="muted" style="margin-top:8px">${esc(p.community || "The community")} ${region ? `is in Ghana's ${esc(region)} Region. It ` : ""}hosted the group during the Third Trimester Field Practical Programme. ${p.from_report ? "Its people ranked this need first among the problems the group found, and agreed on the proposal to meet it." : "Its leaders agreed to this project with the group."}</p>
-          <ul class="checks" style="margin-top:12px">
-            <li>${ic("users")}<span>${plural(p.donor_count || 0, "donation")}${(p.supporters || []).length ? `, most recently from ${esc(p.supporters[0].name)}` : ""}</span></li>
-            <li>${ic("megaphone")}<span>${plural((p.updates || []).length, "update")} from the group</span></li>
-            ${p.from_report ? `<li>${ic("file-text")}<span>Costed in the group's Level 200 proposal. The budget is the goal.</span></li>` : ""}
-          </ul>
-        </div>
+      <div class="card team-card" id="team">
+        <div class="team-track">${slides
+          .map(
+            (x, i) => `<div class="team-slide ${i === 0 ? "on" : ""}">
+            <div class="team-pic">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : `<span class="team-init">${esc(x.initials)}</span>`}</div>
+            <div class="team-txt"><span class="kicker">${esc(x.kicker)}</span><h3>${esc(x.title)}</h3><p class="muted">${esc(x.text)}</p></div>
+          </div>`,
+          )
+          .join("")}</div>
+        ${slides.length > 1 ? `<div class="team-nav"><button class="arrow-sm" data-tm="-1" aria-label="Previous">${ic("arrow-left", "sm")}</button><span class="xs soft" id="teamN">1 of ${slides.length}</span><button class="arrow-sm" data-tm="1" aria-label="Next">${ic("arrow-right", "sm")}</button></div>` : ""}
       </div>
     </div></section>
 
-    <section class="band white"><div class="wrap">
-      <div class="head"><span class="kicker">Milestones</span><h2>Where the project is</h2></div>
-      <div class="timeline" style="--n:${steps.length}">${steps
-        .map(([t, d, st]) => `<div class="step ${st}"><div class="node">${st === "done" ? ic("check") : st === "now" ? ic("clock") : ""}</div><div><b>${esc(t)}</b><small>${esc(d)}</small><div class="st">${st === "done" ? "Done" : st === "now" ? "In progress" : "To come"}</div></div></div>`)
-        .join("")}</div>
-    </div></section>
+    ${
+      acts.length
+        ? `<section class="band white"><div class="wrap">
+      <div class="head"><span class="kicker">The plan</span><h2>What will happen, step by step</h2><p>From the activity plan in the group's proposal${p.plan && p.plan.goal ? `: ${esc(p.plan.goal)}` : "."}</p></div>
+      <ol class="vtl">${acts
+        .map((a, i) => `<li class="reveal"><span class="vtl-n">${i + 1}</span><div><b>${esc(a.activity)}</b>${a.timeFrame ? `<div class="vtl-when">${ic("clock", "sm")} ${esc(a.timeFrame)}</div>` : ""}${a.outputs ? `<p class="muted small">${esc(a.outputs)}</p>` : ""}</div></li>`)
+        .join("")}</ol>
+    </div></section>`
+        : ""
+    }
 
     ${
       p.goal_pesewas
         ? `<section class="band cream"><div class="wrap">
-          <div class="head"><span class="kicker">The budget</span><h2>How the money will be used</h2><p>The goal is the group's costed budget, built from standard material prices${region ? ` for the ${esc(region)} Region` : ""}.</p></div>
-          ${
+          <div class="head"><span class="kicker">The budget</span><h2>Where every cedi would go</h2><p>The goal is the group's costed budget, built from standard material prices${region ? ` for the ${esc(region)} Region` : ""}.</p></div>
+          <div class="cols-75"><div class="card pad"><h3>The largest parts</h3>${
             parts.length
-              ? `<div class="cols-75"><div class="card pad"><h3>Where it goes</h3><div style="display:grid;gap:14px;margin-top:16px">${parts
-                  .map((x) => `<div><div class="money-row" style="font-size:14px"><span style="color:var(--ink);font-weight:700">${esc(x.title)}</span><b>${cedi(x.amount)}</b></div><div class="progress" style="margin-top:6px"><i style="width:${Math.round((x.amount / peak) * 100)}%;background:linear-gradient(90deg,var(--gold),#f6c25b)"></i></div></div>`)
-                  .join("")}</div></div>
-                 <div class="card pad"><div class="xs soft" style="font-weight:700;text-transform:uppercase;letter-spacing:.06em">Total budget</div><div style="font-size:34px;font-weight:800;color:var(--green);margin-top:4px">${GHS(p.budget.total_pesewas || p.goal_pesewas, 2)}</div><p class="muted small" style="margin-top:8px">Every item, quantity and unit price is in the full budget.</p><button class="btn primary block" style="margin-top:16px" data-budget>${ic("file-text")} See the full budget</button></div></div>`
-              : `<div class="card pad row between flexwrap"><div><div style="font-size:30px;font-weight:800;color:var(--green)">${GHS(p.goal_pesewas, 2)}</div><p class="muted small" style="margin-top:4px">The total of the group's costed budget. The itemised budget appears here once the group updates its proposal in the app.</p></div></div>`
-          }
-          <h3 style="margin-top:34px;font-size:22px">Spent so far</h3>
-          <p class="muted small" style="margin-top:4px">Recorded by the group each time it spends. Tap a row to see its photos and receipts.</p>
-          ${
-            (p.uses || []).length
-              ? `<div class="card" style="margin-top:14px"><div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>What it was for</th><th>Photos</th><th class="num">Amount</th></tr></thead><tbody>
-              ${p.uses.map((u, i) => `<tr data-use="${i}" style="cursor:pointer"><td class="small" style="white-space:nowrap">${day(u.paid_at)}</td><td><b>${esc(u.purpose)}</b>${u.proof_note ? `<div class="xs soft">${esc(u.proof_note)}</div>` : ""}</td><td class="small">${(u.proofs || []).length ? `${ic("camera", "sm")} ${(u.proofs || []).length}` : `<span class="soft">None yet</span>`}</td><td class="num"><b>${GHS(u.amount_pesewas)}</b></td></tr>`).join("")}
-              </tbody><tfoot><tr><td colspan="3">Total spent</td><td class="num">${GHS(spent)}</td></tr></tfoot></table></div></div>`
-              : `<div class="card empty" style="margin-top:14px">Nothing has been spent yet. When the group spends, each record appears here.</div>`
-          }
+              ? `<div style="display:grid;gap:14px;margin-top:16px">${parts
+                  .slice()
+                  .sort((a, b) => b.amount - a.amount)
+                  .slice(0, 5)
+                  .map((x) => `<div><div class="money-row" style="font-size:14px"><span style="color:var(--ink);font-weight:700">${esc(x.title)}</span><b>${cedi(x.amount)}</b></div><div class="progress" style="margin-top:6px"><i style="width:${Math.round((x.amount / peak) * 100)}%"></i></div></div>`)
+                  .join("")}</div>`
+              : `<p class="muted small" style="margin-top:8px">The itemised budget appears here once the group updates its proposal in the app.</p>`
+          }</div>
+             <div class="card pad"><div class="xs soft" style="font-weight:700;text-transform:uppercase;letter-spacing:.06em">Total budget</div><div style="font-size:34px;font-weight:800;color:var(--green);margin-top:4px">${GHS((p.budget && p.budget.total_pesewas) || p.goal_pesewas, 2)}</div><p class="muted small" style="margin-top:8px">Every item, quantity and unit price, with the budget and proposal to download.</p><a class="btn primary block" style="margin-top:16px" href="#/project/${p.id}/budget">${ic("file-text")} View full budget</a></div></div>
         </div></section>`
         : ""
     }
@@ -1040,7 +1054,7 @@
       modal(
         p.from_report ? "Proposal summary" : p.title,
         `<h3 style="font-size:19px">${esc(p.title)}</h3>${p.summary ? `<p style="margin-top:8px"><b>Goal:</b> ${esc(p.summary)}</p>` : ""}<p class="muted" style="margin-top:10px;white-space:pre-line">${esc(p.description || "The group hasn't written more about this project yet.")}</p>${p.goal_pesewas ? `<p style="margin-top:12px"><b>Budget:</b> ${GHS(p.goal_pesewas, 2)}</p>` : ""}
-         <div class="row flexwrap" style="gap:10px;margin-top:16px">${p.accepting ? `<a class="btn gold" href="#/give/${p.id}" onclick="document.getElementById('modal').hidden=true">Donate</a>` : ""}${p.budget ? `<button class="btn outline" id="mBudget">See the full budget</button>` : ""}</div>
+         <div class="row flexwrap" style="gap:10px;margin-top:16px">${p.accepting ? `<a class="btn gold" href="#/give/${p.id}" onclick="document.getElementById('modal').hidden=true">Donate</a>` : ""}${p.budget ? `<a class="btn outline" href="#/project/${p.id}/budget" onclick="document.getElementById('modal').hidden=true">View full budget</a>` : ""}</div>
          <p class="xs soft" style="margin-top:14px">The full report is the group's academic work and stays private.</p>`,
       );
     const openBudget = () => modal("The full budget", `<h3 style="font-size:17px">${esc(p.title)}</h3><p class="muted small" style="margin:6px 0 14px">From Group ${esc(p.group_number || "")}'s proposal. Amounts in GHS.</p>${budgetTable(p.budget)}`);
@@ -1076,9 +1090,24 @@
         };
         $$("[data-proposal]", root).forEach((b) => (b.onclick = prop));
         $$("[data-budget]", root).forEach((b) => (b.onclick = openBudget));
-        $$("[data-use]", root).forEach((tr) => (tr.onclick = () => useModal(p.uses[Number(tr.dataset.use)], p.title)));
         if (sub === "proposal") setTimeout(prop, 150);
-        if (sub === "budget" && p.budget) setTimeout(openBudget, 150);
+        // The team: one slide at a time, every 4 seconds, with arrows.
+        const tm = $("#team", root);
+        if (tm && slides.length > 1) {
+          let i = 0;
+          const els = $$(".team-slide", tm);
+          const show = (n) => {
+            i = (n + els.length) % els.length;
+            els.forEach((el, k) => el.classList.toggle("on", k === i));
+            $("#teamN", tm).textContent = `${i + 1} of ${els.length}`;
+          };
+          const start = () => {
+            clearInterval(heroTimer);
+            heroTimer = setInterval(() => (document.body.contains(tm) ? show(i + 1) : clearInterval(heroTimer)), 4000);
+          };
+          $$("[data-tm]", tm).forEach((b) => (b.onclick = () => (show(i + Number(b.dataset.tm)), start())));
+          start();
+        }
       },
     };
   }
@@ -1281,7 +1310,7 @@
     const html = `<section class="band mint" style="padding-top:calc(var(--nav-h) + 50px)"><div class="wrap">
       <div class="card receipt fade">
         <div class="r-top">
-          <img src="${ASSET}img/logo.png" alt="">
+          <img src="${ASSET}img/logo-white.png" alt="">
           <div class="xs" style="opacity:.8;font-weight:700;letter-spacing:.08em;text-transform:uppercase">${BRAND} · Donation receipt</div>
           <h1>${ok ? "Thank you for your gift!" : "We're still confirming your payment"}</h1>
           <p>${ok ? "It has reached the group's own account." : "Paystack hasn't confirmed it yet. It shows on the project within a few minutes."}</p>
@@ -1311,142 +1340,41 @@
   }
 
   // ══ TRANSPARENCY ═════════════════════════════════════════════════════
-  const led = { q: "", project: "", cat: "", range: "all", page: 1 };
   async function transparency() {
     const S = await site();
     const T = S.totals;
-    const held = Math.max(0, T.raised_pesewas - T.spent_pesewas);
     const funds = S.projects.filter((p) => p.fundraiser);
-    const months = S.monthly || [];
-    const peak = Math.max(1, ...months.map((m) => Math.max(m.donated_pesewas, m.spent_pesewas)));
-    const rows = () => {
-      const q = led.q.toLowerCase();
-      const since = led.range === "all" ? 0 : Date.now() - Number(led.range) * 86400000;
-      return S.ledger.filter(
-        (r) =>
-          (!led.project || r.project_id === led.project) &&
-          (!led.cat || r.category === led.cat) &&
-          (!since || new Date(r.date).getTime() >= since) &&
-          (!q || [r.purpose, r.project, r.community, r.note, r.id.slice(0, 8)].join(" ").toLowerCase().includes(q)),
-      );
-    };
-    const PERL = 8;
-    const tableHtml = () => {
-      const l = rows();
-      const pages = Math.max(1, Math.ceil(l.length / PERL));
-      led.page = Math.min(led.page, pages);
-      const slice = l.slice((led.page - 1) * PERL, led.page * PERL);
-      return `<div class="card"><div class="table-wrap"><table class="t"><thead><tr><th>Date</th><th>Record</th><th>Project</th><th>What it was for</th><th class="num">Amount</th><th>Photos & receipts</th></tr></thead><tbody>
-        ${
-          slice
-            .map(
-              (r) => `<tr><td class="small" style="white-space:nowrap">${day(r.date)}</td><td class="xs" style="font-family:ui-monospace,monospace;color:var(--green);font-weight:700">${r.id.slice(0, 8).toUpperCase()}</td>
-          <td><b class="small">${esc(r.project)}</b><div class="xs soft">${esc(r.community)}</div></td><td class="small">${esc(r.purpose)}</td><td class="num"><b>${GHS(r.amount_pesewas)}</b></td>
-          <td><button class="btn ghost sm" data-led="${r.id}">${r.photos.length ? `${ic("camera", "sm")} View ${r.photos.length}` : `${ic("file-text", "sm")} Details`}</button></td></tr>`,
-            )
-            .join("") || `<tr><td colspan="6" class="empty">No spending matches.</td></tr>`
-        }
-        </tbody></table></div></div>
-        <div class="row between flexwrap" style="margin-top:14px"><span class="xs soft">Showing ${l.length ? (led.page - 1) * PERL + 1 : 0}–${Math.min(l.length, led.page * PERL)} of ${plural(l.length, "record")}</span>
-        ${pages > 1 ? `<div class="pager" style="margin:0"><button data-lp="${led.page - 1}" ${led.page === 1 ? "disabled" : ""}>${ic("arrow-left", "sm")} Previous</button>${Array.from({ length: pages }, (_, i) => `<button class="${i + 1 === led.page ? "on" : ""}" data-lp="${i + 1}">${i + 1}</button>`).join("")}<button data-lp="${led.page + 1}" ${led.page === pages ? "disabled" : ""}>Next ${ic("arrow-right", "sm")}</button></div>` : ""}</div>`;
-    };
-    const h = heroOf("transparency", { kicker: "Open to everyone", title: "Transparency and the spending record", text: "Every gift is counted when Paystack confirms it, and every cedi a group spends is recorded here with what it paid for, the date, and photos or receipts when the group adds them.", image: IMG.water });
+    const h = heroOf("transparency", { kicker: "Open to everyone", title: "Where your gift goes, and who checks", text: "You are trusting strangers with your money. We take that seriously. Here is every step your gift takes, from your phone to a finished project in a community.", image: IMG.water });
     const parts = {
       kpis: `<section class="band white" style="padding-top:48px"><div class="wrap">
         <div class="grid g4">
-          <div class="card kpi" style="--kc:var(--mint)"><div class="k-l">Given so far</div><div class="k-v">${count(T.raised_pesewas, "ghs")}</div><span class="tag">${plural(funds.length, "fundraiser")}</span></div>
-          <div class="card kpi" style="--kc:#e1eefa"><div class="k-l">Spent and recorded</div><div class="k-v">${count(T.spent_pesewas, "ghs")}</div><span class="tag blue">${T.raised_pesewas ? Math.round((T.spent_pesewas / T.raised_pesewas) * 100) : 0}% of gifts</span></div>
-          <div class="card kpi" style="--kc:var(--amber-bg)"><div class="k-l">With the groups, not yet spent</div><div class="k-v">${count(held, "ghs")}</div><span class="tag amber">In their own accounts</span></div>
-          <div class="card kpi" style="--kc:var(--clay-bg)"><div class="k-l">The TTFPP App's share</div><div class="k-v">GH₵0</div><span class="tag clay">No fee added</span></div>
+          <div class="card kpi"><div class="k-l">Given so far</div><div class="k-v">${count(T.raised_pesewas, "ghs")}</div><span class="tag">${plural(T.donations, "donation")}</span></div>
+          <div class="card kpi"><div class="k-l">Fundraisers</div><div class="k-v">${count(funds.length)}</div><span class="tag">${plural(funds.filter((p) => p.accepting).length, "taking gifts now", "taking gifts now")}</span></div>
+          <div class="card kpi"><div class="k-l">Communities</div><div class="k-v">${count(T.communities)}</div><span class="tag">across the north</span></div>
+          <div class="card kpi"><div class="k-l">The TTFPP App's share</div><div class="k-v">GH₵0</div><span class="tag">No fee added</span></div>
         </div>
       </div></section>`,
-      charts: `<section class="band mint"><div class="wrap">
-        <div class="grid g2">
-          <div class="card pad"><h3>Where the money is</h3>
-            <div class="row" style="gap:26px;margin-top:18px;flex-wrap:wrap">
-              ${donut([
-                [T.spent_pesewas, "var(--green)"],
-                [held, "var(--gold)"],
-              ], GHSc(T.raised_pesewas), "given")}
-              <ul class="legend"><li><i style="background:var(--green)"></i>${GHS(T.spent_pesewas)} spent on the projects</li><li><i style="background:var(--gold)"></i>${GHS(held)} with the groups, not yet spent</li></ul>
-            </div>
-            <p class="xs soft" style="margin-top:16px">Paystack's processing fee comes out of each gift before it reaches the group, so groups receive slightly less than the amounts given.</p>
-          </div>
-          <div class="card pad"><h3>Given and spent, month by month</h3>
-            <div class="bars" style="margin-top:18px" id="bars">${months
-              .map(
-                (m) => `<div class="m"><div class="pair">
-                <i style="height:0;background:var(--green)" data-h="${(m.donated_pesewas / peak) * 100}%" data-tip="${monthName(m.month)}: ${GHS(m.donated_pesewas)} given"></i>
-                <i style="height:0;background:var(--gold)" data-h="${(m.spent_pesewas / peak) * 100}%" data-tip="${monthName(m.month)}: ${GHS(m.spent_pesewas)} spent"></i></div></div>`,
-              )
-              .join("")}</div>
-            <div class="bars-labels">${months.map((m) => `<span>${monthName(m.month)}</span>`).join("")}</div>
-            <ul class="legend row" style="gap:16px;justify-content:center;margin-top:10px"><li><i style="background:var(--green)"></i>Given</li><li><i style="background:var(--gold)"></i>Spent</li></ul>
-          </div>
-        </div>
+      steps: `<section class="band mint"><div class="wrap">
+        <div class="head"><span class="kicker">Step by step</span><h2>Your gift is watched over, every step</h2><p>No middleman holds your money, and nobody takes it out unseen.</p></div>
+        <div class="trust">${[
+          ["hand-heart", "It goes straight to the group", "Paystack pays your gift directly into the student group's own account. We never touch it, and we never take a cut. Paystack's small processing fee comes out of each gift before it arrives."],
+          ["users", "The group decides together", "A group can't quietly change or close its fundraiser. More than half of its members must agree in the app first."],
+          ["message-square", "Their coordinator is told", "The moment a group takes money out, the community's coordinator gets a text saying how much and what it is for."],
+          ["phone", "We call the elders", "We then call the community to check that the work is real and happening, and we keep a note of every call."],
+          ["camera", "The photos come home", "When the work is done, the group marks the project finished and posts the photos on its page for you to see."],
+          ["mail", "You can always ask", "Something doesn't look right? Write to us. We will ask the group and the community, and tell you what we find."],
+        ]
+          .map(([i, t, d], n) => `<div class="trust-step reveal"><span class="trust-n">${n + 1}</span><div><h3>${ic(i, "sm")} ${t}</h3><p class="muted">${d}</p></div></div>`)
+          .join("")}</div>
       </div></section>`,
-      ledger: `<section class="band white" id="ledger"><div class="wrap">
-        <div class="head"><span class="kicker">The record</span><h2>The spending record</h2><p>Every spending from every fundraiser, newest first.</p></div>
-        <div class="card filters" style="margin-bottom:16px"><div style="display:grid;grid-template-columns:2fr 1.4fr 1fr 1fr;gap:10px" class="filter-row">
-          <div class="search">${ic("search")}<input class="input" id="lq" placeholder="Search by what it was for, project, community or record…" value="${esc(led.q)}" aria-label="Search the record"></div>
-          <select class="select input" id="lp" aria-label="Project"><option value="">All projects</option>${funds.map((p) => `<option value="${p.id}" ${led.project === p.id ? "selected" : ""}>${esc(p.title)}</option>`).join("")}</select>
-          <select class="select input" id="lc" aria-label="Category"><option value="">All categories</option>${[...new Set(funds.map((p) => p.category))].map((c) => `<option value="${c}" ${led.cat === c ? "selected" : ""}>${esc(cat(c).label)}</option>`).join("")}</select>
-          <select class="select input" id="lr" aria-label="Dates">${[
-            ["all", "All dates"],
-            ["30", "Last 30 days"],
-            ["90", "Last 90 days"],
-            ["365", "Last 12 months"],
-          ]
-            .map(([k, l]) => `<option value="${k}" ${led.range === k ? "selected" : ""}>${l}</option>`)
-            .join("")}</select>
-        </div></div>
-        <div id="lTable">${tableHtml()}</div>
-        <p class="xs soft center" style="margin-top:18px">${ic("info", "sm")} Groups record their own spending in The TTFPP App, and donors can check it here. ${BRAND} shows these records but does not audit them.</p>
-      </div></section>`,
-      take: `<section class="band cream"><div class="wrap">
-        <div class="head"><span class="kicker">Take it with you</span><h2>Download, print or ask</h2></div>
-        <div class="grid g3">
-          <div class="card pad"><span class="icon-box">${ic("download")}</span><h3 style="margin-top:12px">The spending record</h3><p class="small muted" style="margin-top:4px">Every record above, as a spreadsheet you can open in Excel or Google Sheets.</p><button class="btn primary block" style="margin-top:14px" data-csv>Download CSV</button></div>
-          <div class="card pad"><span class="icon-box sky">${ic("printer")}</span><h3 style="margin-top:12px">This page</h3><p class="small muted" style="margin-top:4px">Print the summary and the record, or save them as a PDF.</p><button class="btn primary block" style="margin-top:14px" onclick="window.print()">Print or save as PDF</button></div>
-          <div class="card pad"><span class="icon-box amber">${ic("mail")}</span><h3 style="margin-top:12px">A question about a record?</h3><p class="small muted" style="margin-top:4px">Email us the record number (the code in the second column) and we'll ask the group.</p><a class="btn primary block" style="margin-top:14px" href="mailto:${CONTACT}?subject=Spending%20record%20question">Email us</a></div>
+      ask: `<section class="band white"><div class="wrap">
+        <div class="help-band">
+          <div><span class="kicker">A question?</span><h2>Ask us about any project</h2><p>Tell us which project and what you want to know. We will check with the group and the community, and write back.</p></div>
+          <div class="row flexwrap" style="gap:12px"><a class="btn primary lg" href="mailto:${CONTACT}?subject=A%20question%20about%20a%20project">Email us ${ic("arrow-right", "sm")}</a><a class="btn outline lg" href="#/projects">See the projects</a></div>
         </div>
       </div></section>`,
     };
-    const html =
-      heroHtml(h, {
-        actions: `<a class="btn gold lg" href="#/transparency/ledger">Jump to the spending record ${ic("arrow-down", "sm")}</a><button class="btn line-white lg" data-csv>${ic("download", "sm")} Download as CSV</button>`,
-        stats: `<div>${count(T.raised_pesewas, "ghs")}<span>given, in ${plural(T.donations, "donation")}</span></div><div>${count(T.spent_pesewas, "ghs")}<span>spent and recorded</span></div><div>${count(T.spending_records)}<span>spending ${T.spending_records === 1 ? "record" : "records"}</span></div>`,
-      }) + arrange("transparency", parts);
-    return {
-      html,
-      mount(root) {
-        const refresh = () => ((led.page = 1), ($("#lTable", root).innerHTML = tableHtml()), bindT());
-        const bindT = () => {
-          $$("[data-lp]", root).forEach((b) => (b.onclick = () => ((led.page = Number(b.dataset.lp)), ($("#lTable", root).innerHTML = tableHtml()), bindT())));
-          $$("[data-led]", root).forEach((b) => (b.onclick = () => useModal(S.ledger.find((r) => r.id === b.dataset.led), S.ledger.find((r) => r.id === b.dataset.led).project)));
-        };
-        if ($("#lq", root)) {
-          $("#lq", root).oninput = (e) => ((led.q = e.target.value), refresh());
-          $("#lp", root).onchange = (e) => ((led.project = e.target.value), refresh());
-          $("#lc", root).onchange = (e) => ((led.cat = e.target.value), refresh());
-          $("#lr", root).onchange = (e) => ((led.range = e.target.value), refresh());
-          bindT();
-        }
-        const csv = () => {
-          const q = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
-          const lines = [["Date", "Record", "Project", "Community", "What it was for", "Amount (GHS)", "Photos"].join(",")].concat(
-            S.ledger.map((r) => [r.date ? r.date.slice(0, 10) : "", r.id.slice(0, 8).toUpperCase(), q(r.project), q(r.community), q(r.purpose), (r.amount_pesewas / 100).toFixed(2), r.photos.length].join(",")),
-          );
-          const a = document.createElement("a");
-          a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
-          a.download = `ttfpp-spending-record-${new Date().toISOString().slice(0, 10)}.csv`;
-          a.click();
-          toast("Spending record downloaded.");
-        };
-        $$("[data-csv]", root).forEach((b) => (b.onclick = csv));
-        tooltips(root);
-      },
-    };
+    return { html: heroHtml(h, { cls: "hv-center", actions: `<a class="btn white lg" href="#/projects">See the fundraisers ${ic("arrow-right", "sm")}</a>` }) + arrange("transparency", parts), mount() {} };
   }
   const tooltips = (root) => {
     const tip = $("#tip");
@@ -1535,7 +1463,7 @@
             <div class="card" style="overflow:hidden"><div style="padding:12px 16px;font-weight:800">Before</div>${photo(ba.pics[0], ba.p.category, "r43")}</div>
             <div class="card" style="overflow:hidden"><div style="padding:12px 16px;font-weight:800">After</div>${photo(ba.pics[ba.pics.length - 1], ba.p.category, "r43")}</div>
           </div>
-          <p class="center small muted" style="margin-top:14px">${ba.p.spent_pesewas ? `${GHS(ba.p.spent_pesewas)} spent, as recorded by the group.` : "Photos posted by the group."} <a href="#/project/${ba.p.id}">See the project</a></p></div></section>`
+          <p class="center small muted" style="margin-top:14px">Photos posted by the group. <a href="#/project/${ba.p.id}">See the project</a></p></div></section>`
         : "",
       newsletter: `<section class="band white"><div class="wrap">
         <div class="green-panel news">
@@ -1608,17 +1536,15 @@
 
   // ══ ABOUT ════════════════════════════════════════════════════════════
   async function about() {
-    const S = await site().catch(() => null);
-    const T = S ? S.totals : null;
-    const h = heroOf("about", { kicker: "About us", title: "From fieldwork findings to *real community action*", text: "The TTFPP App helps UDS students through the Third Trimester Field Practical Programme: surveys, analysis, reports and proposals. Then it gives the need each community ranks highest a public page, so people who want to help can see it, fund it and check how the money is used.", image: IMG.learn });
+    const h = heroOf("about", { kicker: "About us", title: "A report should never be *the end of the story*", text: "The TTFPP App walks UDS students through their fieldwork: the surveys, the figures, the report and the proposal. Then it gives each community's most urgent need a public page, so the people who want to help can finally find it, fund it and see it done.", image: IMG.learn });
     const parts = {
       why: `<section class="band white"><div class="wrap cols-55">
         <div class="card" style="overflow:hidden;border-radius:24px"><div class="ph" style="height:380px"><img src="${IMG.hero}" alt="" loading="lazy"></div></div>
         <div>
           <span class="kicker">Why it exists</span>
-          <h2 style="font-size:36px;margin-top:10px">A report shouldn't be where a community's need ends</h2>
-          <p style="font-size:18px;font-weight:600;line-height:1.5;margin-top:16px">Every year, TTFPP students spend weeks learning what their host communities need. Too often, the report is handed in and the need stays where it was.</p>
-          <p class="muted" style="margin-top:12px">The TTFPP App was started by a UDS student to change that. It makes the fieldwork itself easier: surveys that work offline, a group's figures in one place, and help writing the report. And it carries the work one step further: a Level 200 group's costed proposal for its community's top need becomes a fundraiser anyone can support, with the money going straight to the group and every spending shown in public.</p>
+          <h2 style="font-size:36px;margin-top:10px">They shared their lives with us. They deserve more than a file.</h2>
+          <p style="font-size:18px;font-weight:600;line-height:1.5;margin-top:16px">Every year, communities open their homes to TTFPP students and tell them what they need. Too often, the report is handed in, the students leave, and nothing changes.</p>
+          <p class="muted" style="margin-top:12px">The TTFPP App was started by a UDS student who was tired of watching that happen. It makes the fieldwork lighter: surveys that work with no network, a group's figures in one place, and help writing the report. And it carries the work one step further. A group's costed plan becomes a page anyone can read, and its fundraisers take gifts straight into the group's own account. When money comes out, the community's coordinator is told and we call the elders to check. When the work is done, the photos come home.</p>
         </div>
       </div></section>`,
       who: `<section class="band mint"><div class="wrap">
@@ -1638,23 +1564,22 @@
             <div class="field"><label for="cMsg">Your message</label><textarea class="input" id="cMsg" rows="5" required></textarea></div>
             <button class="btn primary lg" type="submit" style="margin-top:16px">Send message ${ic("send", "sm")}</button>
           </form>
-          <div class="card pad" style="background:var(--cream);border-color:#f3e2bf">
+          <div class="card pad" style="background:var(--mint);border-color:#cbe7d3">
             <h3>Other ways to reach us</h3>
             <ul class="checks" style="margin-top:12px">
               <li>${ic("mail")}<div><b>Email</b><div class="small muted"><a href="mailto:${CONTACT}">${CONTACT}</a></div></div></li>
               <li>${ic("map-pin")}<div><b>${DEV}</b><div class="small muted">Tamale, Northern Region, Ghana</div></div></li>
               <li>${ic("circle-question-mark")}<div><b>Common questions</b><div class="small muted"><a href="#/faq">Read the FAQ</a></div></div></li>
             </ul>
-            ${T ? `<p class="small muted" style="border-top:1px solid #f3e2bf;margin-top:14px;padding-top:12px">${plural(T.projects, "project")} listed · ${plural(T.communities, "community", "communities")} · ${GHS(T.raised_pesewas)} given so far</p>` : ""}
           </div>
         </div>
       </div></section>`,
     };
     const html =
       heroHtml(h, {
-        cls: "tall",
-        actions: `<a class="btn gold lg" href="#/projects">Explore the projects ${ic("arrow-right")}</a><a class="btn line-white lg" href="#/about" id="toContact">Contact us</a>`,
-        stats: `<div><b>Tamale</b><span>where it's built</span></div><div><b>2</b><span>levels: 100 and 200</span></div><div><b>GH₵0</b><span>our share of gifts</span></div>`,
+        cls: "hv-split",
+        side: `<div class="hv-frame"><img src="${esc(h.image)}" alt=""></div>`,
+        actions: `<a class="btn primary lg" href="#/projects">Explore the projects ${ic("arrow-right")}</a><a class="btn outline lg" href="#/about" id="toContact">Contact us</a>`,
       }) + arrange("about", parts);
     return {
       html,
@@ -1675,7 +1600,7 @@
   async function involved() {
     const S = await site().catch(() => null);
     const T = S ? S.totals : { projects: 0, communities: 0, fundraisers: 0, donations: 0 };
-    const h = heroOf("involved", { kicker: "Help in other ways", title: "Get involved *beyond donations*", text: "Groups have the community's trust and a costed plan. What they often lack is the materials to build it, or a partner who can help fund the rest. That could be you.", image: IMG.community });
+    const h = heroOf("involved", { kicker: "Help in other ways", title: "Some help can't be sent *by mobile money*", text: "The groups have the community's trust and a costed plan. What stands between that plan and a finished classroom is often a truckload of cement, or a partner willing to stand with them. That could be you.", image: IMG.community });
     const parts = {
       roles: `<section class="band white" id="roles"><div class="wrap">
         <div class="head"><span class="kicker">Ways to help</span><h2>Two ways to help</h2><p>Pick one. It fills in the form below.</p></div>
@@ -1697,23 +1622,23 @@
             <label class="chip-check" style="margin-top:12px"><input type="checkbox" id="iOk"> I'm happy for ${BRAND} to contact me about this.</label>
             <button class="btn primary block lg" type="submit" style="margin-top:16px">Send</button>
           </form>
-          <div class="card pad" style="background:var(--cream);border-color:#f3e2bf">
+          <div class="card pad" style="background:var(--mint);border-color:#cbe7d3">
             <h3 style="color:var(--green)">What you can expect</h3>
             <ul class="checks" style="margin-top:12px">
-              <li>${ic("receipt")}<div><b>An open spending record</b><div class="small muted">Every project you help shows what was spent, on what, and when.</div></div></li>
+              <li>${ic("camera")}<div><b>Proof the work was done</b><div class="small muted">The group posts photos when the project is finished, and we check with the community.</div></div></li>
               <li>${ic("megaphone")}<div><b>Updates from the group</b><div class="small muted">Photos and progress posted by the students as the work goes on.</div></div></li>
               <li>${ic("users")}<div><b>Direct contact with the group</b><div class="small muted">We put you in touch with the students who know the community best.</div></div></li>
               <li>${ic("star")}<div><b>Thanks in public</b><div class="small muted">Donors appear on the project's supporters list, unless they give anonymously.</div></div></li>
             </ul>
-            <p class="small muted" style="border-top:1px solid #f3e2bf;padding-top:12px;margin-top:12px">Questions? Write to <a href="mailto:${CONTACT}">${CONTACT}</a></p>
+            <p class="small muted" style="border-top:1px solid #cbe7d3;padding-top:12px;margin-top:12px">Questions? Write to <a href="mailto:${CONTACT}">${CONTACT}</a></p>
           </div>
         </div>
       </div></section>`,
     };
     const html =
       heroHtml(h, {
-        actions: `<a class="btn gold lg" href="#/involved" id="toRoles">See the ways to help ${ic("arrow-right")}</a><a class="btn line-white lg" href="#/involved" id="toForm">Send us a message</a>`,
-        stats: `<div>${count(T.projects)}<span>projects listed</span></div><div>${count(T.communities)}<span>${T.communities === 1 ? "community" : "communities"}</span></div><div>${count(T.fundraisers)}<span>${T.fundraisers === 1 ? "fundraiser" : "fundraisers"}</span></div>`,
+        cls: "hv-bottom",
+        actions: `<a class="btn white lg" href="#/involved" id="toRoles">See the ways to help ${ic("arrow-right")}</a><a class="btn line-white lg" href="#/involved" id="toForm">Send us a message</a>`,
       }) + arrange("involved", parts);
     return {
       html,
@@ -1780,7 +1705,7 @@
   async function download() {
     const S = await site().catch(() => null);
     const st = (S && S.settings) || {};
-    const h = heroOf("download", { kicker: "For UDS students on the TTFPP", title: "Fieldwork made simple: *get The TTFPP App*", text: "Made for UDS Level 100 and Level 200 students on the Third Trimester Field Practical Programme. Fill your surveys offline, follow your group's progress, see your community's figures and build your report.", image: IMG.learn });
+    const h = heroOf("download", { kicker: "For UDS students on the TTFPP", title: "Spend less time on paper, *more time with people*", text: "Made for UDS Level 100 and Level 200 students on the TTFPP. Fill your surveys where there is no network, keep your whole group in step, see your community in figures and build your report together.", image: IMG.learn });
     const parts = {
       features: `<section class="band white"><div class="wrap">
         <div class="head"><span class="kicker">Inside the app</span><h2>Built for the realities of fieldwork</h2><p>Tools for surveying in the community and working as a group.</p></div>
@@ -1823,19 +1748,22 @@
         </div>
       </div></section>`,
       help: `<section class="band tight white"><div class="wrap">
-        <div class="help-band">
-          <span class="icon-box" style="width:58px;height:58px">${ic("life-buoy", "lg")}</span>
-          <div><h3 style="font-size:24px">Need help in the field?</h3><p class="muted" style="margin-top:6px">Email us with what you were doing and what you see, and we'll help you sort it out.</p></div>
-          <a class="btn primary lg" href="mailto:${CONTACT}?subject=Help%20with%20The%20TTFPP%20App">${ic("mail")} Email support</a>
+        <div class="field-help">
+          <div class="fh-copy"><span class="kicker">We've got you</span><h2>Stuck in the field?</h2><p>A survey that won't send, a teammate who can't join, a report section that looks wrong. Tell us what you were doing and what you see on the screen. A real person reads every message and helps you get back to work.</p>
+            <div class="row flexwrap" style="gap:12px;margin-top:22px"><a class="btn white lg" href="mailto:${CONTACT}?subject=Help%20with%20The%20TTFPP%20App">${ic("mail")} Email support</a><a class="btn line-white lg" href="#/faq">Read the answers</a></div></div>
+          <ul class="fh-tips">
+            <li>${ic("wifi-off", "sm")}<span><b>No network?</b> Keep filling. Your surveys wait on your phone and send themselves later.</span></li>
+            <li>${ic("users", "sm")}<span><b>Wrong group?</b> Check your level, campus and group number on your profile.</span></li>
+            <li>${ic("camera", "sm")}<span><b>Send a screenshot</b> with your message. It helps us fix things faster.</span></li>
+          </ul>
         </div>
       </div></section>`,
     };
     const html =
       heroHtml(h, {
-        cls: "tall",
+        cls: "hv-band",
         actions: badges(st),
-        stats: `<div><b>Android</b><span>${st.app_version ? `version ${esc(st.app_version)}` : "phones"}</span></div><div><b>Offline</b><span>surveys</span></div><div><b>L100 & L200</b><span>students</span></div>`,
-        side: `<div class="phones">${phone("home")}${phone("report")}</div>`,
+        side: `<div class="dl-phone hero-phone">${phone("home")}</div>`,
       }) + arrange("download", parts);
     return {
       html,
