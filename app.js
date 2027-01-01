@@ -212,7 +212,7 @@
   const setSolid = () => $("#top").classList.toggle("solid", window.scrollY > 30 || $("#drawer").classList.contains("open") || !!$(".hero.hv-split"));
   const shell = () => {
     $("#nav").innerHTML = NAV.map(([r, l]) => `<a href="#/${r}" data-r="${r}">${l}</a>`).join("");
-    $("#drawer").innerHTML = [["", "Home"], ...NAV, ["transparency", "Transparency"], ["stories", "Field stories"], ["faq", "FAQ & contact"]].map(([r, l]) => `<a href="#/${r}" data-r="${r}">${l}</a>`).join("");
+    $("#drawer").innerHTML = [["", "Home"], ...NAV, ["transparency", "Transparency"], ["stories", "Field stories"], ["faq", "FAQ & contact"]].map(([r, l]) => `<a href="#/${r}" data-r="${r}">${l}</a>`).join("") + `<a href="${ASSET}pay/">Unlock your report</a>`;
     const links = (list) => list.map(([h, l]) => `<a href="${h}">${l}</a>`).join("");
     $("#footExplore").innerHTML = links([
       ["#/projects", "Community projects"],
@@ -224,6 +224,7 @@
       ["#/about", "About us"],
       ["#/involved", "Get involved"],
       ["#/download", "Download the app"],
+      [ASSET + "pay/", "Unlock your report"],
       ["#/faq", "FAQ & contact"],
     ]);
     $("#footLegal").innerHTML = links([
