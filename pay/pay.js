@@ -31,6 +31,7 @@
       signOut("Please sign in again.");
       throw Object.assign(new Error(""), { done: true });
     }
+    if (d?.error_code === "user_banned" || d?.message === "account_suspended") throw new Error("This account is suspended. The reason was sent to your email.");
     if (!r.ok) throw new Error(d?.msg || d?.error_description || d?.message || "Something went wrong. Please try again.");
     return d;
   };
